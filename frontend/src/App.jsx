@@ -397,7 +397,7 @@ function App() {
   const mode = url.searchParams.get("mode");
   const [cameras] = useState(() => new Map());
 
-  const [simulation, dispatchSimulation] = useReducer(
+  const [simulation, reduceSimulation] = useReducer(
   simulationReducer,
   undefined,
   () => initialSimulation(
@@ -406,6 +406,22 @@ function App() {
     ).matches
   )
 );
+
+  function dispatchSimulation(action) {
+    reduceSimulation({...action, timestamp: Date.now()});
+  }
+
+  const virtual = mode === "lab" || mode === "computers";
+  useEffect(() => {
+    if (!virtual || !simulation.running) return;
+    let previous = performance.now();
+    const interval = setInterval(() => {
+      const now = performance.now();
+      reduceSimulation({type:"tick", delta:(now-previous)/1000, timestamp:Date.now()});
+      previous = now;
+    }, 250);
+    return () => clearInterval(interval);
+  }, [virtual, simulation.running, simulation.epoch]);
 
   useEffect(() => {
     const sync = () => setUrl(new URL(window.location.href));
