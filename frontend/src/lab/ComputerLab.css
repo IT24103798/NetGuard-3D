@@ -1,0 +1,181 @@
+
+.computer-lab {
+  min-height: 100vh;
+  padding: 24px;
+  background: #0b1220;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+}
+
+.computer-lab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.computer-lab-header h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.computer-lab-header p {
+  color: #94a3b8;
+}
+
+.computer-back-button {
+  padding: 10px 15px;
+  background: #123047;
+  color: #38bdf8;
+  border: 1px solid #258eb7;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.computer-back-button:hover {
+  background: #164e63;
+  color: white;
+}
+
+.computer-simulation {
+  display: inline-block;
+  padding: 7px 12px;
+  background: #fbbf2410;
+  color: #fbbf24;
+  border: 1px solid #fbbf2440;
+  border-radius: 6px;
+  font-size: 11px;
+  margin: 8px 0 20px;
+}
+
+.computer-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.computer-panel {
+  padding: 16px;
+  min-width: 0;
+  background: #111c2c;
+  border: 1px solid #26364a;
+  border-radius: 12px;
+}
+
+.computer-panel p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.computer-panel h3 {
+  color: #60a5fa;
+  font-size: 15px;
+}
+
+.computer-stats h2 {
+  margin: 8px 0;
+}
+
+.computer-online {
+  color: #20d99a;
+}
+
+.computer-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 235px;
+  gap: 15px;
+}
+
+.computer-layout > aside {
+  height: 650px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0b1220;
+}
+
+.computer-scene {
+  height: 650px;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+}
+
+.computer-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #0b1524;
+  color: #e2e8f0;
+}
+
+.computer-device {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  background: #0b1524;
+  color: #e2e8f0;
+  border: 1px solid #26364a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.computer-device:hover,
+.computer-device.selected {
+  background: #123047;
+  border-color: #38bdf8;
+}
+
+.computer-device small {
+  color: #94a3b8;
+}
+
+.computer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+
+.computer-details p {
+  margin-bottom: 6px;
+}
+
+.computer-details strong {
+  font-size: 13px;
+}
+
+.computer-footer {
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 18px;
+}
+
+.computer-error {
+  color: #ff647c;
+}
+
+@media (max-width: 1000px) {
+
+  .computer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .computer-layout > aside {
+    height: auto;
+    max-height: 300px;
+  }
+
+  .computer-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+}
