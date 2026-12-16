@@ -20,6 +20,14 @@ import {
   getSimulationStats
 } from "./simulationTopology.mjs";
 
+import {
+  buildTrafficSnapshot,
+  getTrafficStatistics
+} from "./trafficSimulation.mjs";
+
+import TrafficStatistics from "./TrafficStatistics";
+
+import LinkInspector from "./LinkInspector";
 
 export default function VirtualLab({
   params,
@@ -33,6 +41,21 @@ export default function VirtualLab({
     nodes: [],
     links: []
   });
+  // Virtual traffic simulation clock
+// Virtual traffic clock with reset tracking
+const [trafficClock, setTrafficClock] = useState(() => ({
+  epoch: simulation.epoch,
+  time: 0
+}));
+
+const trafficTime =
+  trafficClock.epoch === simulation.epoch
+    ? trafficClock.time
+    : 0;
+
+// Store the currently selected network link
+const [selectedLinkId, setSelectedLinkId] =
+  useState(null);
 
   const [stats, setStats] = useState(null);
 
@@ -50,9 +73,25 @@ export default function VirtualLab({
     setDeviceSearch("");
     show(zone, logical || zone === "Core");
   }
-  function setSelectedId(id) {
-    show(activeZone, logical, id, true);
-  }
+ function setSelectedId(id) {
+
+  // Close the link inspector
+  setSelectedLinkId(null);
+
+  show(activeZone, logical, id, true);
+
+}
+
+// Select a virtual network connection
+function handleLinkSelect(linkId) {
+
+  // Clear the selected device
+  show(activeZone, logical, null, true);
+
+  // Select the network link
+  setSelectedLinkId(linkId);
+
+}
   function onOpenLab() {
     navigate("?mode=computers");
   }
@@ -111,6 +150,43 @@ export default function VirtualLab({
 
   }, []);
 
+  // Reset traffic clock when simulation is reset
+
+
+
+// Update virtual traffic time
+
+// Update virtual traffic time
+useEffect(() => {
+
+  if (!simulation.running) return;
+
+  const interval = setInterval(() => {
+
+    setTrafficClock(previous => ({
+
+      epoch: simulation.epoch,
+
+      time:
+        previous.epoch === simulation.epoch
+
+          ? previous.time + simulation.speed
+
+          : simulation.speed
+
+    }));
+
+  }, 1000);
+
+  return () => clearInterval(interval);
+
+}, [
+  simulation.running,
+  simulation.speed,
+  simulation.epoch
+]);
+
+
   // Calculate current virtual campus connectivity
 
 const simulatedTopology = useMemo(() => {
@@ -140,6 +216,46 @@ const simulationStats = useMemo(() => {
 
 }, [simulatedTopology]);
 
+
+// Generate live virtual network traffic metrics
+const trafficSnapshot = useMemo(() => {
+
+  return buildTrafficSnapshot(
+
+    simulatedTopology.nodes,
+
+    simulatedTopology.links,
+
+    simulation.workload,
+
+    trafficTime
+
+  );
+
+}, [
+
+  simulatedTopology,
+
+  simulation.workload,
+
+  trafficTime
+
+]);
+
+// Calculate live campus-wide traffic statistics
+const trafficStats = useMemo(() => {
+
+  return getTrafficStatistics(
+    trafficSnapshot
+  );
+
+}, [trafficSnapshot]);
+
+// Retrieve live metrics for the selected link
+const selectedLink = trafficSnapshot.find(
+  link =>
+    `${link.source}-${link.target}` === selectedLinkId
+);
 
   // Get selected device information
   const selectedDevice = simulatedTopology.nodes.find(
@@ -222,6 +338,12 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
   dispatch={dispatchSimulation}
   devices={simulatedTopology.nodes}
   stats={simulationStats}
+/>
+{/* Live virtual network performance */}
+
+<TrafficStatistics
+  stats={trafficStats}
+  simulation={simulation}
 />
 
           {/* Network statistics */}
@@ -371,27 +493,31 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
 
   <LabScene
 
-    nodes={simulatedTopology.nodes}
+  nodes={simulatedTopology.nodes}
 
-    links={simulatedTopology.links}
+  links={trafficSnapshot}
 
-    selectedId={selectedId}
+  selectedId={selectedId}
 
-    onSelect={setSelectedId}
+  onSelect={setSelectedId}
 
-    zone={activeZone}
+  selectedLinkId={selectedLinkId}
 
-    onZone={openZone}
+  onLinkSelect={handleLinkSelect}
 
-    logical={logical}
+  zone={activeZone}
 
-    cameras={cameras}
+  onZone={openZone}
 
-    reset={reset}
+  logical={logical}
 
-    simulation={simulation}
+  cameras={cameras}
 
-  />
+  reset={reset}
+
+  simulation={simulation}
+
+/>
 
 )}
             </SceneFrame>
@@ -399,8 +525,30 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
             {/* Right device details panel */}
 
             <aside className="lab-panel">
+              {selectedLink && (
+
+  <LinkInspector
+
+    link={selectedLink}
+
+    nodes={simulatedTopology.nodes}
+
+    onClose={() => setSelectedLinkId(null)}
+
+  />
+
+)}
 
               <h3>{selectedDevice ? "Node Details" : "Explore campus"}</h3>
+              {!selectedLink && (
+
+  <>
+
+    {/* Existing Node Details and Explore Campus content */}
+
+  </>
+
+)}
               {!selectedDevice && <>
                 {Object.entries(zones).map(([key, info]) => (
                   <button key={key} className="twin-zone" style={{"--zone":info.color}}
