@@ -17,7 +17,9 @@ function Scene({
   links,
   selectedId,
   onSelect,
-  simulation
+  simulation,
+  selectedLinkId,
+  onLinkSelect
 }) {
 
   return (
@@ -96,39 +98,55 @@ function Scene({
       
 {/* Render dynamic topology connections */}
 
+
+{/* Render dynamic network traffic connections */}
+
+
+{/* Render interactive network traffic connections */}
+
 {links.map(link => {
 
   const source = nodes.find(
-
     node => node.id === link.source
-
   );
 
   const target = nodes.find(
-
     node => node.id === link.target
-
   );
 
   if (!source || !target) return null;
 
 
-  // Check current virtual link availability
+  // Generate a unique network link ID
+
+  const linkId =
+    `${link.source}-${link.target}`;
+
+
+  // Check whether this link is selected
+
+  const isSelected =
+    selectedLinkId === linkId;
+
+
+  // Determine link availability
 
   const available =
     link.available !== false;
 
 
-  // Check backbone reachability
+  // Determine core network reachability
 
-  const reachable =
+  const reachable = Boolean(
 
     source.networkReachable &&
 
-    target.networkReachable;
+    target.networkReachable
+
+  );
 
 
-  // Determine connection color
+  // Determine network traffic color
 
   const linkColor = !available
 
@@ -136,37 +154,105 @@ function Scene({
 
     : !reachable
 
-      ? "#fbbf24"
+      ? "#d97706"
 
-      : "#258eb7";
+      : link.trafficColor ?? "#20d99a";
+
+
+  // Check network congestion
+
+  const congested =
+    link.trafficStatus === "congested";
 
 
   return (
 
-    <Line
+    <group key={linkId}>
 
-      key={`${link.source}-${link.target}`}
+      {/* Wider transparent line for easier selection */}
 
-      points={[
-        source.position,
-        target.position
-      ]}
+      <Line
 
-      color={linkColor}
+        points={[
+          source.position,
+          target.position
+        ]}
 
-      lineWidth={available ? 1.5 : 2.5}
+        lineWidth={12}
 
-      dashed={!available}
+        transparent
 
-      dashSize={0.4}
+        opacity={0}
 
-      gapSize={0.25}
+        depthWrite={false}
 
-      transparent
+        onClick={event => {
 
-      opacity={available ? 0.85 : 0.55}
+          event.stopPropagation();
 
-    />
+          onLinkSelect?.(linkId);
+
+        }}
+
+      />
+
+
+      {/* Visible network connection */}
+
+      <Line
+
+        points={[
+          source.position,
+          target.position
+        ]}
+
+        color={linkColor}
+
+        lineWidth={
+
+          isSelected
+
+            ? 4.5
+
+            : !available
+
+              ? 2.5
+
+              : congested
+
+                ? 3
+
+                : 1.5
+
+        }
+
+        dashed={!available || !reachable}
+
+        dashSize={0.4}
+
+        gapSize={0.25}
+
+        transparent
+
+        opacity={
+          isSelected
+            ? 1
+            : available
+              ? 0.9
+              : 0.55
+        }
+
+        onClick={event => {
+
+          event.stopPropagation();
+
+          onLinkSelect?.(linkId);
+
+        }}
+
+      />
+
+    </group>
 
   );
 
@@ -204,29 +290,19 @@ function Scene({
 const logicalCenters = { Computing: [0,0,11], Engineering: [18,0,11],
   "Server Room": [-18,0,6], Core: [0,0,-9] };
 
-
 export default function LabScene({
-
   nodes,
-
   links,
-
   selectedId,
-
   onSelect,
-
   zone,
-
   onZone,
-
   logical,
-
   cameras,
-
   reset,
-
-  simulation
-
+  simulation,
+  selectedLinkId,
+  onLinkSelect
 }) {
 
   const focus = logical
@@ -294,19 +370,15 @@ export default function LabScene({
 
       {logical ? (
 
-        <Scene
-
-          nodes={nodes}
-
-          links={links}
-
-          selectedId={selectedId}
-
-          onSelect={onSelect}
-
-          simulation={simulation}
-
-        />
+       <Scene
+  nodes={nodes}
+  links={links}
+  selectedId={selectedId}
+  onSelect={onSelect}
+  simulation={simulation}
+  selectedLinkId={selectedLinkId}
+  onLinkSelect={onLinkSelect}
+/>
 
       ) : (
 

@@ -1,0 +1,158 @@
+
+.link-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #e2e8f0;
+  min-width: 0;
+}
+
+.link-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-inspector-header h3 {
+  margin: 0;
+  color: #60a5fa;
+  font-size: 16px;
+}
+
+.link-inspector-header button {
+  background: #142c40;
+  color: #cbd5e1;
+  border: 1px solid #28465e;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.link-inspector-header button:hover {
+  background: #1e4058;
+}
+
+.link-simulation-label {
+  align-self: flex-start;
+  padding: 5px 8px;
+  border: 1px solid #665321;
+  border-radius: 5px;
+  color: #fbbf24;
+  background: #292718;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.link-endpoints {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.link-endpoints > div:not(.link-direction) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #142438;
+  border: 1px solid #253e55;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.link-endpoints small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.link-endpoints strong {
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.link-endpoints span {
+  color: #38bdf8;
+  font-size: 12px;
+}
+
+.link-direction {
+  text-align: center;
+  color: #38bdf8;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.link-current-status {
+  padding: 10px;
+  background: #142438;
+  border: 1px solid #253e55;
+  border-radius: 7px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.link-utilization {
+  background: #142438;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.link-utilization small {
+  color: #94a3b8;
+}
+
+.link-utilization h2 {
+  margin: 8px 0 12px;
+  font-size: 28px;
+}
+
+.link-utilization-track {
+  height: 9px;
+  background: #26394e;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.link-utilization-fill {
+  height: 100%;
+  border-radius: 8px;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.link-metrics {
+  margin: 0;
+}
+
+.link-metric {
+  padding: 10px 0;
+  border-bottom: 1px solid #253e55;
+}
+
+.link-metric dt {
+  color: #94a3b8;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.link-metric dd {
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.link-simulation-notice {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-utilization-fill {
+    transition: none;
+  }
+}
