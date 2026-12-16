@@ -1,0 +1,213 @@
+
+/* NetGuard 3D - Campus Simulation Controls */
+
+.simulation-controls {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px;
+  margin: 15px 0;
+  background: #101c2c;
+  border: 1px solid #26394e;
+  border-radius: 12px;
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+.simulation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.simulation-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #e2e8f0;
+}
+
+.simulation-source {
+  padding: 5px 9px;
+  border: 1px solid #a16207;
+  border-radius: 5px;
+  color: #fbbf24;
+  background: #292315;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.simulation-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.simulation-stat {
+  padding: 12px;
+  background: #16253a;
+  border: 1px solid #26394e;
+  border-radius: 8px;
+}
+
+.simulation-stat span {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 7px;
+}
+
+.simulation-stat strong {
+  font-size: 19px;
+}
+
+.simulation-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.simulation-controls button,
+.simulation-controls select,
+.simulation-controls input[type="search"] {
+  box-sizing: border-box;
+  background: #142b40;
+  color: #e2e8f0;
+  border: 1px solid #30516c;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.simulation-controls button {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.simulation-controls button:hover:not(:disabled) {
+  background: #1d4962;
+  border-color: #38bdf8;
+}
+
+.simulation-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.simulation-controls select {
+  cursor: pointer;
+}
+
+.simulation-controls h4 {
+  margin: 15px 0 10px;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.simulation-controls hr {
+  border: 0;
+  border-top: 1px solid #334155;
+  margin: 18px 0;
+}
+
+.simulation-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  cursor: pointer;
+}
+
+.simulation-checkbox input {
+  accent-color: #20d99a;
+}
+
+.simulation-running {
+  color: #20d99a;
+}
+
+.simulation-paused {
+  color: #fbbf24;
+}
+
+.simulation-failed {
+  color: #ff647c;
+}
+
+.simulation-search,
+.simulation-device-select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.simulation-device-details {
+  padding: 10px;
+  background: #16253a;
+  border: 1px solid #26394e;
+  border-radius: 6px;
+}
+
+.simulation-device-details p {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.simulation-controls .simulation-fail-button {
+  background: #45232c;
+  border-color: #a94456;
+  color: #ff9bad;
+}
+
+.simulation-controls .simulation-restore-button {
+  background: #14362f;
+  border-color: #267d67;
+  color: #20d99a;
+}
+
+.simulation-failure-list {
+  padding: 12px;
+  margin: 12px 0;
+  background: #152338;
+  border-radius: 8px;
+}
+
+.simulation-failure-list h4 {
+  margin-top: 0;
+}
+
+.simulation-failure-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #26394e;
+  color: #ff647c;
+}
+
+.simulation-disclaimer {
+  margin-top: 16px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 500px) {
+
+  .simulation-row {
+    align-items: stretch;
+  }
+
+  .simulation-row select {
+    max-width: 100%;
+  }
+
+  .simulation-controls {
+    padding: 12px;
+  }
+
+}

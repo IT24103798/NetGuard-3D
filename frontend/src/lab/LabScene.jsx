@@ -9,12 +9,15 @@ import { Line } from "@react-three/drei";
 import LabDeviceModel from "./LabDeviceModel";
 import LabZone from "./LabZone";
 
+import SimulationMarkers from "./SimulationMarkers";
+
 // Render the virtual network scene
 function Scene({
   nodes,
   links,
   selectedId,
-  onSelect
+  onSelect,
+  simulation
 }) {
 
   return (
@@ -90,35 +93,85 @@ function Scene({
 
       {/* Render topology connections */}
 
-      {links.map((link) => {
+      
+{/* Render dynamic topology connections */}
 
-        const source = nodes.find(
-          (node) => node.id === link.source
-        );
+{links.map(link => {
 
-        const target = nodes.find(
-          (node) => node.id === link.target
-        );
+  const source = nodes.find(
 
-        if (!source || !target) return null;
+    node => node.id === link.source
 
-        return (
+  );
 
-          <Line
-            key={`${link.source}-${link.target}`}
-            points={[
-              source.position,
-              target.position
-            ]}
-            color="#258eb7"
-            lineWidth={1.5}
-            transparent
-            opacity={0.75}
-          />
+  const target = nodes.find(
 
-        );
+    node => node.id === link.target
 
-      })}
+  );
+
+  if (!source || !target) return null;
+
+
+  // Check current virtual link availability
+
+  const available =
+    link.available !== false;
+
+
+  // Check backbone reachability
+
+  const reachable =
+
+    source.networkReachable &&
+
+    target.networkReachable;
+
+
+  // Determine connection color
+
+  const linkColor = !available
+
+    ? "#ff647c"
+
+    : !reachable
+
+      ? "#fbbf24"
+
+      : "#258eb7";
+
+
+  return (
+
+    <Line
+
+      key={`${link.source}-${link.target}`}
+
+      points={[
+        source.position,
+        target.position
+      ]}
+
+      color={linkColor}
+
+      lineWidth={available ? 1.5 : 2.5}
+
+      dashed={!available}
+
+      dashSize={0.4}
+
+      gapSize={0.25}
+
+      transparent
+
+      opacity={available ? 0.85 : 0.55}
+
+    />
+
+  );
+
+})}
+
 
 
       {/* Render all virtual devices */}
@@ -134,6 +187,15 @@ function Scene({
 
       ))}
 
+    {/* Campus-wide simulated traffic */}
+
+<SimulationMarkers
+  key={simulation.epoch}
+  nodes={nodes}
+  links={links}
+  simulation={simulation}
+  size={0.15}
+/>
 
     </>
   );
@@ -142,20 +204,146 @@ function Scene({
 const logicalCenters = { Computing: [0,0,11], Engineering: [18,0,11],
   "Server Room": [-18,0,6], Core: [0,0,-9] };
 
-export default function LabScene({ nodes, links, selectedId, onSelect, zone, onZone,
-  logical, cameras, reset }) {
-  const focus = logical ? logicalCenters[zone] : zones[zone]?.center;
-  const center = !logical && focus ? [focus[0], 2.7, focus[2]] : focus;
-  const offset = logical ? (focus ? [2,26,20] : [6,56,45]) :
-    (focus ? [6,12,18] : [8,33,41]);
+
+export default function LabScene({
+
+  nodes,
+
+  links,
+
+  selectedId,
+
+  onSelect,
+
+  zone,
+
+  onZone,
+
+  logical,
+
+  cameras,
+
+  reset,
+
+  simulation
+
+}) {
+
+  const focus = logical
+
+    ? logicalCenters[zone]
+
+    : zones[zone]?.center;
+
+
+  const center = !logical && focus
+
+    ? [focus[0], 2.7, focus[2]]
+
+    : focus;
+
+
+  const offset = logical
+
+    ? (
+
+        focus
+          ? [2, 26, 20]
+          : [6, 56, 45]
+
+      )
+
+    : (
+
+        focus
+          ? [6, 12, 18]
+          : [8, 33, 41]
+
+      );
+
+
   return (
-    <Canvas shadows="percentage" dpr={[1,1.5]} frameloop="demand" camera={{position:[8,33,41], fov:45, far:350}}
-      onPointerMissed={() => onSelect(null)}>
-      <color attach="background" args={["#09192c"]} />
-      {logical ? <Scene nodes={nodes} links={links} selectedId={selectedId} onSelect={onSelect} />
-        : <Campus zone={zone} onZone={onZone} />}
-      <CameraRig scene={logical ? "logical" : "campus"} focus={zone} cameras={cameras}
-        reset={reset} target={center ?? (logical ? [0,0,3] : [0,1,0])} offset={offset} />
+
+    <Canvas
+
+      shadows="percentage"
+
+      dpr={[1, 1.5]}
+
+      frameloop={
+        logical && simulation.running
+          ? "always"
+          : "demand"
+      }
+
+      camera={{
+        position: [8, 33, 41],
+        fov: 45,
+        far: 350
+      }}
+
+      onPointerMissed={() => onSelect(null)}
+
+    >
+
+      <color
+        attach="background"
+        args={["#09192c"]}
+      />
+
+
+      {logical ? (
+
+        <Scene
+
+          nodes={nodes}
+
+          links={links}
+
+          selectedId={selectedId}
+
+          onSelect={onSelect}
+
+          simulation={simulation}
+
+        />
+
+      ) : (
+
+        <Campus
+
+          zone={zone}
+
+          onZone={onZone}
+
+        />
+
+      )}
+
+
+      <CameraRig
+
+        scene={
+          logical ? "logical" : "campus"
+        }
+
+        focus={zone}
+
+        cameras={cameras}
+
+        reset={reset}
+
+        target={
+          center ??
+          (logical ? [0, 0, 3] : [0, 1, 0])
+        }
+
+        offset={offset}
+
+      />
+
     </Canvas>
+
   );
+
 }

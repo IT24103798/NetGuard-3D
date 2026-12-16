@@ -2,7 +2,7 @@ import { SceneFrame } from "./SceneTools";
 import { zones } from "./zones";
 
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import LabScene from "./LabScene";
 
@@ -13,10 +13,21 @@ import {
 
 import "./VirtualLab.css";
 
+import SimulationControls from "./SimulationControls";
+
+import {
+  buildSimulationTopology,
+  getSimulationStats
+} from "./simulationTopology.mjs";
 
 
-// Main virtual network lab page
-export default function VirtualLab({ params, navigate, cameras }) {
+export default function VirtualLab({
+  params,
+  navigate,
+  cameras,
+  simulation,
+  dispatchSimulation
+}) {
 
   const [topology, setTopology] = useState({
     nodes: [],
@@ -100,14 +111,43 @@ export default function VirtualLab({ params, navigate, cameras }) {
 
   }, []);
 
+  // Calculate current virtual campus connectivity
 
-  // Get selected device information
-  const selectedDevice = topology.nodes.find(
-    (node) => node.id === selectedId
+const simulatedTopology = useMemo(() => {
+
+  return buildSimulationTopology(
+
+    topology.nodes,
+
+    topology.links,
+
+    simulation.failedDevices,
+
+    "core-switch"
+
   );
 
+}, [topology, simulation.failedDevices]);
+
+
+// Calculate current simulation statistics
+
+const simulationStats = useMemo(() => {
+
+  return getSimulationStats(
+    simulatedTopology
+  );
+
+}, [simulatedTopology]);
+
+
+  // Get selected device information
+  const selectedDevice = simulatedTopology.nodes.find(
+  (node) => node.id === selectedId
+);
+
   // Filter virtual devices by faculty and search text
-const filteredDevices = topology.nodes.filter(device => {
+const filteredDevices = simulatedTopology.nodes.filter(device => {
 
   const matchesZone =
     activeZone === "All" ||
@@ -175,32 +215,62 @@ const filteredDevices = topology.nodes.filter(device => {
 
         <>
 
+        {/* Campus-wide simulation controls */}
+
+<SimulationControls
+  simulation={simulation}
+  dispatch={dispatchSimulation}
+  devices={simulatedTopology.nodes}
+  stats={simulationStats}
+/>
+
           {/* Network statistics */}
 
           
 <div className="lab-stats">
 
   {[
-    ["Topology Nodes", stats?.total_devices],
-    ["Online Nodes", stats?.online_devices],
-    ["Network Links", stats?.total_links],
-    ["Total PCs", stats?.total_pcs],
-    ["Servers", stats?.total_servers],
-    ["Switches", stats?.total_switches],
-    ["Routers", stats?.total_routers],
-    ["Access Points", stats?.total_access_points]
-  ].map(([label, value]) => (
+   
+   
+  ["Topology Nodes", stats?.total_devices],
+
+  ["Available Nodes", simulationStats.availableNodes],
+
+  ["Reachable Nodes", simulationStats.reachableNodes],
+
+  ["Failed Nodes", simulationStats.failedNodes],
+
+  ["Disconnected Nodes", simulationStats.disconnectedNodes],
+
+  ["Network Links", stats?.total_links],
+
+  ["Active Links", simulationStats.activeLinks],
+
+  ["Inactive Links", simulationStats.inactiveLinks],
+
+  ["Total PCs", stats?.total_pcs],
+
+  ["Servers", stats?.total_servers],
+
+  ["Switches", stats?.total_switches],
+
+  ["Routers", stats?.total_routers],
+
+  ["Access Points", stats?.total_access_points]
+
+].map(([label, value]) => (
 
     <div className="lab-panel" key={label}>
 
       <p>{label}</p>
 
       <h2
-        className={
-          label === "Online Nodes"
-            ? "lab-green"
-            : ""
-        }
+       className={
+  label === "Available Nodes" ||
+  label === "Reachable Nodes"
+    ? "lab-green"
+    : ""
+}
       >
         {value ?? "--"}
       </h2>
@@ -297,9 +367,33 @@ const filteredDevices = topology.nodes.filter(device => {
                 <button aria-pressed={!logical} onClick={() => show(activeZone === "Core" ? "All" : activeZone, false, selectedId)}>Campus 3D</button>
                 <button aria-pressed={logical} onClick={() => show(activeZone, true, selectedId)}>Logical topology</button>
               </>}>
-              {reset => <LabScene nodes={topology.nodes} links={topology.links} selectedId={selectedId}
-                onSelect={setSelectedId} zone={activeZone} onZone={openZone} logical={logical}
-                cameras={cameras} reset={reset} />}
+             {reset => (
+
+  <LabScene
+
+    nodes={simulatedTopology.nodes}
+
+    links={simulatedTopology.links}
+
+    selectedId={selectedId}
+
+    onSelect={setSelectedId}
+
+    zone={activeZone}
+
+    onZone={openZone}
+
+    logical={logical}
+
+    cameras={cameras}
+
+    reset={reset}
+
+    simulation={simulation}
+
+  />
+
+)}
             </SceneFrame>
 
             {/* Right device details panel */}
@@ -364,15 +458,54 @@ const filteredDevices = topology.nodes.filter(device => {
 </strong>
 
 
-                  <p>Availability</p>
+                 <p>Device Availability</p>
 
-                  <strong className="lab-green">
-                    {selectedDevice.status.toUpperCase()}
-                  </strong>
+<strong
+  style={{
+    color: selectedDevice.deviceAvailable
+      ? "#20d99a"
+      : "#ff647c"
+  }}
+>
+  {selectedDevice.deviceAvailable
+    ? "AVAILABLE"
+    : "UNAVAILABLE"}
+</strong>
 
-                  <p>Data Source</p>
 
-                  <strong>SIMULATION</strong>
+<p>Core Network Reachability</p>
+
+<strong
+  style={{
+    color: selectedDevice.networkReachable
+      ? "#20d99a"
+      : "#fbbf24"
+  }}
+>
+  {selectedDevice.networkReachable
+    ? "REACHABLE"
+    : "NOT REACHABLE"}
+</strong>
+
+
+<p>Simulated Failure</p>
+
+<strong
+  style={{
+    color: selectedDevice.simulatedFailure
+      ? "#ff647c"
+      : "#20d99a"
+  }}
+>
+  {selectedDevice.simulatedFailure
+    ? "ACTIVE"
+    : "NONE"}
+</strong>
+
+
+<p>Data Source</p>
+
+<strong>SIMULATION</strong>
 
                   {selectedDevice.id === "com-lab-pcs" && (
   <button

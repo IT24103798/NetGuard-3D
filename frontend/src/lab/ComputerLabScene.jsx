@@ -1,6 +1,12 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Matrix4, Vector3 } from "three";
+import { Matrix4, Vector3, Color } from "three";
+
+import {
+  advanceTime,
+  getMarkerCount,
+  markerProgress
+} from "./simulation.mjs";
 import { Blocks, CameraRig } from "./SceneTools";
 
 const room = [
@@ -25,7 +31,34 @@ function furniture(nodes) {
   for (const device of nodes) {
     const [x,,z] = device.position;
     const box = (a,b,c,w,h,d,color) => parts.push([[x+a,b,z+c],[w,h,d],color,device.id]);
-    const light = device.status === "online" ? "#2cffb7" : "#ff647c";
+   const available =
+  device.deviceAvailable ??
+  (device.status === "online");
+
+const reachable =
+  device.networkReachable ?? available;
+
+const light = !available
+
+  ? "#ff647c"
+
+  : !reachable
+
+    ? "#fbbf24"
+
+    : "#2cffb7";
+
+
+const screenColor = !available
+
+  ? "#381925"
+
+  : !reachable
+
+    ? "#80551b"
+
+    : "#187aa6";
+
     if (device.type === "Switch") {
       box(0,0.51,0,4.8,1,1.3,"#30445a");
       box(0,1.28,0,4.5,0.58,1.18,"#101c30");
@@ -43,7 +76,11 @@ function furniture(nodes) {
     box(0,1.04,-0.23,0.6,0.08,0.34,"#384655");
     box(0,1.25,-0.28,0.12,0.42,0.1,"#172436");
     box(0,1.65,-0.3,1.48,0.87,0.13,"#0c192d");
-    box(0,1.66,-0.222,1.35,0.72,0.03,"#187aa6");
+   box(
+  0, 1.66, -0.222,
+  1.35, 0.72, 0.03,
+  screenColor
+);
     box(0,1.35,-0.2,1.33,0.05,0.02,light);
     box(-0.1,1.055,0.35,0.95,0.08,0.32,"#23334a");
     for (let row=0;row<3;row++) box(-0.1,1.1,0.25+row*0.09,0.83,0.02,0.05,"#586b7b");
@@ -57,60 +94,409 @@ function furniture(nodes) {
   return parts;
 }
 
-function Cables({ nodes, links, selectedId, animate }) {
-  const dots = useRef();
-  const matrix = useMemo(() => new Matrix4(), []);
+
+function Cables({
+  nodes,
+  links,
+  selectedId,
+  simulation
+}) {
+
+  const dots = useRef(null);
+
+  const simulationTime = useRef(0);
+
+  const matrix = useMemo(
+    () => new Matrix4(),
+    []
+  );
+
+  const markerColor = useMemo(
+    () => new Color(),
+    []
+  );
+
+
+  // Preserve original cable paths
   const routes = useMemo(() => {
-    const byId = new Map(nodes.map(d => [d.id,d.position]));
-    return links.map(({ source,target },i) => {
-      const [sx,,sz] = byId.get(source);
-      const [x,,z] = byId.get(target);
-      const start = new Vector3(sx+(i%20-9.5)*0.21,1.15+Math.floor(i/20)*0.23,sz+0.64);
-      const end = new Vector3(x,2.12,z-0.3);
-      return { start, end, source, target };
+
+    const byId = new Map(
+      nodes.map(node => [node.id, node])
+    );
+
+    return links.flatMap((link, index) => {
+
+      const source = byId.get(link.source);
+
+      const target = byId.get(link.target);
+
+      if (!source || !target) return [];
+
+      const [sx, , sz] = source.position;
+
+      const [x, , z] = target.position;
+
+
+      const start = new Vector3(
+
+        sx + (index % 20 - 9.5) * 0.21,
+
+        1.15 + Math.floor(index / 20) * 0.23,
+
+        sz + 0.64
+
+      );
+
+
+      const end = new Vector3(
+
+        x,
+
+        2.12,
+
+        z - 0.3
+
+      );
+
+
+      const available =
+        link.available !== false;
+
+
+      const reachable = Boolean(
+
+        source.networkReachable &&
+
+        target.networkReachable
+
+      );
+
+
+      return [{
+
+        start,
+
+        end,
+
+        source: link.source,
+
+        target: link.target,
+
+        available,
+
+        reachable,
+
+        index
+
+      }];
+
     });
+
   }, [nodes, links]);
+
+
+  // Group cables by current network status
   const buffers = useMemo(() => {
-    const lines = [[],[]];
-    routes.forEach(({ start,end,source,target }) => {
-      const active = selectedId === target || selectedId === source;
-      lines[Number(active)].push(...start.toArray(), ...end.toArray());
+
+    const groups = [
+
+      [], // Normal connections
+
+      [], // Selected connections
+
+      [], // Disconnected connections
+
+      []  // Unavailable connections
+
+    ];
+
+
+    routes.forEach(route => {
+
+      let group = 0;
+
+      if (!route.available) {
+
+        group = 3;
+
+      } else if (!route.reachable) {
+
+        group = 2;
+
+      } else if (
+
+        selectedId === route.target ||
+
+        selectedId === route.source
+
+      ) {
+
+        group = 1;
+
+      }
+
+
+      groups[group].push(
+
+        ...route.start.toArray(),
+
+        ...route.end.toArray()
+
+      );
+
     });
-    return lines.map(values => new Float32Array(values));
+
+
+    return groups.map(
+      values => new Float32Array(values)
+    );
+
   }, [routes, selectedId]);
 
-  useFrame(({ clock, invalidate }) => {
-    if (!animate || !dots.current) return;
-    const time = clock.elapsedTime * 0.28;
-    routes.forEach(({start,end},i) => {
-      const t = (time+i*0.382)%1;
-      matrix.makeTranslation(start.x+(end.x-start.x)*t, start.y+(end.y-start.y)*t, start.z+(end.z-start.z)*t);
-      dots.current.setMatrixAt(i,matrix);
+
+  const colors = [
+
+    "#89f1ff",
+
+    "#00ffbf",
+
+    "#fbbf24",
+
+    "#ff647c"
+
+  ];
+
+
+  // Animate only available and core-reachable links
+  const activeRoutes = useMemo(() =>
+
+    routes.filter(route =>
+
+      route.available && route.reachable
+
+    ),
+
+    [routes]
+
+  );
+
+
+  const markerCount = getMarkerCount(
+    simulation.workload
+  );
+
+  const totalMarkers =
+    activeRoutes.length * markerCount;
+
+
+  // Update illustrative traffic markers
+  useFrame((_, delta) => {
+
+    simulationTime.current = advanceTime(
+
+      simulationTime.current,
+
+      delta,
+
+      simulation
+
+    );
+
+
+    if (!simulation.visible || !dots.current) {
+
+      return;
+
+    }
+
+
+    let markerIndex = 0;
+
+
+    activeRoutes.forEach(route => {
+
+      for (let lane = 0; lane < markerCount; lane++) {
+
+        let progress = markerProgress(
+
+          simulationTime.current,
+
+          route.index,
+
+          lane,
+
+          simulation.workload
+
+        );
+
+
+        if (lane % 2 !== 0) {
+
+          progress = 1 - progress;
+
+        }
+
+
+        matrix.makeTranslation(
+
+          route.start.x +
+
+            (route.end.x - route.start.x) * progress,
+
+          route.start.y +
+
+            (route.end.y - route.start.y) * progress,
+
+          route.start.z +
+
+            (route.end.z - route.start.z) * progress
+
+        );
+
+
+        dots.current.setMatrixAt(
+
+          markerIndex,
+
+          matrix
+
+        );
+
+
+        markerColor.set(
+
+          lane % 2 === 0
+
+            ? "#20d99a"
+
+            : "#38bdf8"
+
+        );
+
+
+        dots.current.setColorAt(
+
+          markerIndex,
+
+          markerColor
+
+        );
+
+
+        markerIndex++;
+
+      }
+
     });
+
+
     dots.current.instanceMatrix.needsUpdate = true;
-    invalidate();
+
+
+    if (dots.current.instanceColor) {
+
+      dots.current.instanceColor.needsUpdate = true;
+
+    }
+
   });
-  return <>
-    {buffers.map((positions,i) => positions.length > 0 && (
-      <lineSegments key={i + ":" + selectedId}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions,3]} />
-        </bufferGeometry>
-        <lineBasicMaterial transparent opacity={i ? 1 : 0.23} color={i ? "#00ffbf" : "#89f1ff"} />
-      </lineSegments>
-    ))}
-    {animate && <instancedMesh ref={dots} args={[null,null,routes.length]} frustumCulled={false}>
-      <sphereGeometry args={[0.065,6,5]} /><meshBasicMaterial color="#7fffe6" />
-    </instancedMesh>}
-  </>;
+
+
+  return (
+
+    <>
+
+      {buffers.map((positions, index) =>
+
+        positions.length > 0 && (
+
+          <lineSegments
+
+            key={index + ":" + selectedId}
+
+          >
+
+            <bufferGeometry>
+
+              <bufferAttribute
+
+                attach="attributes-position"
+
+                args={[positions, 3]}
+
+              />
+
+            </bufferGeometry>
+
+
+            <lineBasicMaterial
+
+              color={colors[index]}
+
+              transparent
+
+              opacity={index === 0 ? 0.35 : 0.9}
+
+            />
+
+          </lineSegments>
+
+        )
+
+      )}
+
+
+      {simulation.visible && totalMarkers > 0 && (
+
+        <instancedMesh
+
+          key={totalMarkers}
+
+          ref={dots}
+
+          args={[null, null, totalMarkers]}
+
+          frustumCulled={false}
+
+        >
+
+          <sphereGeometry
+
+            args={[0.085, 8, 8]}
+
+          />
+
+          <meshBasicMaterial toneMapped={false} />
+
+        </instancedMesh>
+
+      )}
+
+    </>
+
+  );
+
 }
 
-export default function ComputerLabScene({ nodes, links, selectedId, onSelect, cameras, reset, animate }) {
+
+export default function ComputerLabScene({
+  nodes,
+  links,
+  selectedId,
+  onSelect,
+  cameras,
+  reset,
+  simulation
+}) {
   const parts = useMemo(() => furniture(nodes), [nodes]);
   const selected = nodes.find(node => node.id === selectedId);
   const [x,,z] = selected?.position ?? [0,0,4];
   return (
-    <Canvas shadows="percentage" frameloop="demand" dpr={[1,1.5]} camera={{position:[5,25,30], fov:45, far:300}}
+    <Canvas shadows="percentage" frameloop={
+  simulation.running && simulation.visible
+    ? "always"
+    : "demand"
+} dpr={[1,1.5]} camera={{position:[5,25,30], fov:45, far:300}}
       onPointerMissed={() => onSelect(null)}>
       <color attach="background" args={["#0a1b2d"]} />
       <hemisphereLight args={["#e3f8ff","#98aac1",1.65]} />
@@ -120,7 +506,13 @@ export default function ComputerLabScene({ nodes, links, selectedId, onSelect, c
         shadow-camera-bottom={-19} shadow-camera-top={19} shadow-bias={-0.0004} />
       <Blocks parts={room} />
       <Blocks parts={parts} onPick={onSelect} />
-      <Cables nodes={nodes} links={links} selectedId={selectedId} animate={animate} />
+     <Cables
+  key={simulation.epoch}
+  nodes={nodes}
+  links={links}
+  selectedId={selectedId}
+  simulation={simulation}
+/>
       {selected && <mesh rotation={[-Math.PI/2,0,0]} position={[x,0.05,z]}>
         <ringGeometry args={selected.type === "Switch" ? [2.5,2.65,40] : [1.3,1.43,40]} />
         <meshBasicMaterial color="#43ffca" />
