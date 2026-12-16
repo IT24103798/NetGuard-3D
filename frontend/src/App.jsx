@@ -2,7 +2,7 @@ import Interfaces from "./components/Interfaces";
 import DashboardShell from "./components/DashboardShell";
 import ComputerLab from "./lab/ComputerLab";
 import VirtualLab from "./lab/VirtualLab.jsx";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useReducer} from "react";
 import "./App.css";
 import Network3D from "./Network3D";
 import NetworkCharts from "./components/NetworkCharts";
@@ -13,6 +13,12 @@ import {
   getTopology,
   getHistory
 } from "./services/api";
+
+import {
+  initialSimulation,
+  simulationReducer
+} from "./lab/simulation.mjs";
+
 
 function MonitoringDashboard() {
 
@@ -391,6 +397,16 @@ function App() {
   const mode = url.searchParams.get("mode");
   const [cameras] = useState(() => new Map());
 
+  const [simulation, dispatchSimulation] = useReducer(
+  simulationReducer,
+  undefined,
+  () => initialSimulation(
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  )
+);
+
   useEffect(() => {
     const sync = () => setUrl(new URL(window.location.href));
     window.addEventListener("popstate", sync);
@@ -405,13 +421,37 @@ function App() {
     setUrl(next);
   }
 
-  return (
-    <DashboardShell mode={mode} navigate={navigate}>
-      {mode === "real" && <MonitoringDashboard />}
-      {mode === "lab" && <VirtualLab params={url.searchParams} navigate={navigate} cameras={cameras} />}
-      {mode === "computers" && <ComputerLab params={url.searchParams} navigate={navigate} cameras={cameras} />}
-    </DashboardShell>
-  );
+ 
+return (
+  <DashboardShell mode={mode} navigate={navigate}>
+
+    {mode === "real" && (
+      <MonitoringDashboard />
+    )}
+
+    {mode === "lab" && (
+      <VirtualLab
+        params={url.searchParams}
+        navigate={navigate}
+        cameras={cameras}
+        simulation={simulation}
+        dispatchSimulation={dispatchSimulation}
+      />
+    )}
+
+    {mode === "computers" && (
+      <ComputerLab
+        params={url.searchParams}
+        navigate={navigate}
+        cameras={cameras}
+        simulation={simulation}
+        dispatchSimulation={dispatchSimulation}
+      />
+    )}
+
+  </DashboardShell>
+);
+
 }
 
 export default App;

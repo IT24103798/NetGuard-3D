@@ -1,8 +1,19 @@
 import { SceneFrame } from "./SceneTools";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
-import { getComputerLab } from "../services/labApi";
+import {
+  getComputerLab,
+  getCombinedTopology
+} from "../services/labApi";
+
+import SimulationControls from "./SimulationControls";
+
+import {
+  buildSimulationTopology,
+  getSimulationStats
+} from "./simulationTopology.mjs";
+
 
 import ComputerLabScene from "./ComputerLabScene";
 
@@ -10,16 +21,26 @@ import "./ComputerLab.css";
 
 
 // Individual Computing Lab page
-export default function ComputerLab({ params, navigate, cameras }) {
+export default function ComputerLab({
+  params,
+  navigate,
+  cameras,
+  simulation,
+  dispatchSimulation
+}) {
+
 
   const [lab, setLab] = useState(null);
+
+  const [combinedTopology, setCombinedTopology] =
+  useState(null);
 
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState(null);
 
   const selectedId = params.get("device");
-  const [animate, setAnimate] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  
   const [expanded, setExpanded] = useState(true);
   function setSelectedId(id) {
     if (id) setExpanded(true);
@@ -38,13 +59,18 @@ export default function ComputerLab({ params, navigate, cameras }) {
 
       try {
 
-        const data = await getComputerLab();
+        const [data, combinedData] = await Promise.all([
+  getComputerLab(),
+  getCombinedTopology()
+]);
 
         if (!cancelled) {
 
           setLab(data);
 
-          setError(null);
+setCombinedTopology(combinedData);
+
+setError(null);
 
         }
 
@@ -73,14 +99,163 @@ export default function ComputerLab({ params, navigate, cameras }) {
   }, []);
 
 
-  // Find selected virtual computer
-  const selectedDevice = lab?.nodes.find(
-    device => device.id === selectedId
+// Calculate connectivity using the entire campus
+const campusSimulation = useMemo(() => {
+
+  if (!combinedTopology) {
+
+    return {
+      nodes: [],
+      links: []
+    };
+
+  }
+
+  const failed = new Set(simulation.failedDevices);
+
+  // A failure of the aggregate Computing Lab PC
+  // group represents a failure of its individual PCs.
+
+  if (failed.has("com-lab-pcs")) {
+
+    for (const node of combinedTopology.nodes) {
+
+      if (node.group_id === "com-lab-pcs") {
+
+        failed.add(node.id);
+
+      }
+
+    }
+
+  }
+
+  return buildSimulationTopology(
+
+    combinedTopology.nodes,
+
+    combinedTopology.links,
+
+    [...failed],
+
+    "core-switch"
+
   );
+
+}, [combinedTopology, simulation.failedDevices]);
+
+
+// Project campus simulation results onto lab nodes.
+// Preserve the original computer-room positions.
+
+const simulatedLab = useMemo(() => {
+
+  if (!lab) return null;
+
+  const nodeMap = new Map(
+
+    campusSimulation.nodes.map(node => [
+      node.id,
+      node
+    ])
+
+  );
+
+  const linkMap = new Map(
+
+    campusSimulation.links.map(link => [
+      `${link.source}-${link.target}`,
+      link
+    ])
+
+  );
+
+  return {
+
+    ...lab,
+
+    nodes: lab.nodes.map(node => ({
+
+      ...node,
+
+      ...nodeMap.get(node.id),
+
+      position: node.position
+
+    })),
+
+    links: lab.links.map(link => ({
+
+      ...link,
+
+      ...linkMap.get(
+        `${link.source}-${link.target}`
+      )
+
+    }))
+
+  };
+
+}, [lab, campusSimulation]);
+
+
+// Calculate individual PC statistics.
+// Exclude the lab access switch.
+
+const computerStats = useMemo(() => {
+
+  const computers = (simulatedLab?.nodes ?? [])
+    .filter(node =>
+      node.group_id === "com-lab-pcs"
+    );
+
+  return {
+
+    total: computers.length,
+
+    available: computers.filter(
+      node => node.deviceAvailable
+    ).length,
+
+    failed: computers.filter(
+      node => node.simulatedFailure
+    ).length,
+
+    reachable: computers.filter(
+      node => node.networkReachable
+    ).length,
+
+    disconnected: computers.filter(
+
+      node =>
+        node.deviceAvailable &&
+        !node.networkReachable
+
+    ).length
+
+  };
+
+}, [simulatedLab]);
+
+
+// Statistics for the combined virtual network
+
+const simulationStats = useMemo(() =>
+
+  getSimulationStats(campusSimulation),
+
+  [campusSimulation]
+
+);
+
+  // Find selected virtual computer
+ const selectedDevice = simulatedLab?.nodes.find(
+  device => device.id === selectedId
+);
 
 
   // Search by computer name or IP address
-  const filteredDevices = (lab?.nodes ?? []).filter(
+  const filteredDevices = (simulatedLab?.nodes ?? []).filter(
     device =>
 
       device.name.toLowerCase().includes(
@@ -147,17 +322,39 @@ export default function ComputerLab({ params, navigate, cameras }) {
       {!loading && !error && lab && (
 
         <>
+        {/* Shared campus simulation controls */}
+
+<SimulationControls
+  simulation={simulation}
+  dispatch={dispatchSimulation}
+  devices={campusSimulation.nodes}
+  stats={simulationStats}
+/>
 
           {/* Lab statistics */}
 
           <div className="computer-stats">
 
-            {[
-              ["Total Computers", lab.total_computers],
-              ["Online Computers", lab.online_computers],
-              ["Network Links", lab.links.length],
-              ["VLAN ID", lab.vlan]
-            ].map(([label, value]) => (
+           {[
+  ["Total Computers", computerStats.total],
+
+  ["Available Computers", computerStats.available],
+
+  ["Reachable Computers", computerStats.reachable],
+
+  ["Failed Computers", computerStats.failed],
+
+  ["Disconnected Computers", computerStats.disconnected],
+
+  ["Network Links", lab.links.length],
+
+  ["Active Links", simulatedLab?.links.filter(
+    link => link.available
+  ).length ?? 0],
+
+  ["VLAN ID", lab.vlan]
+
+].map(([label, value]) => (
 
               <div
                 className="computer-panel"
@@ -168,7 +365,8 @@ export default function ComputerLab({ params, navigate, cameras }) {
 
                 <h2
                   className={
-                    label === "Online Computers"
+                    label === "Available Computers" ||
+label === "Reachable Computers"
                       ? "computer-online"
                       : ""
                   }
@@ -244,25 +442,121 @@ export default function ComputerLab({ params, navigate, cameras }) {
 
             {/* 3D Computing Lab */}
 
-            <SceneFrame className="computer-panel computer-scene"
-              inspector={selectedDevice && <DeviceInfo device={selectedDevice} links={lab.links} />}
-              caption={"Simulation · " + (selectedDevice?.name ?? "40 PCs") + (animate ? " · Illustrative traffic" : "")}
-              tools={<>
-                <button aria-pressed={animate} onClick={() => setAnimate(!animate)}>
-                  {animate ? "Pause markers" : "Show markers"}
-                </button>
-                {selectedDevice && <button onClick={() => setSelectedId(null)}>View room</button>}
-              </>}>
-              {reset => <ComputerLabScene nodes={lab.nodes} links={lab.links} selectedId={selectedId}
-                onSelect={setSelectedId} cameras={cameras} reset={reset} animate={animate} />}
-            </SceneFrame>
+           
+<SceneFrame
+
+  className="computer-panel computer-scene"
+
+  inspector={selectedDevice && (
+
+    <DeviceInfo
+      device={selectedDevice}
+      links={simulatedLab.links}
+    />
+
+  )}
+
+  caption={
+    "Simulation · " +
+    (selectedDevice?.name ?? "40 PCs") +
+    (simulation.visible
+      ? " · Illustrative traffic"
+      : "")
+  }
+
+  tools={
+
+    <>
+
+      <button
+
+        aria-pressed={simulation.running}
+
+        onClick={() => dispatchSimulation({
+
+          type: simulation.running
+            ? "pause"
+            : "resume"
+
+        })}
+
+      >
+
+        {simulation.running
+          ? "Pause markers"
+          : "Resume markers"}
+
+      </button>
+
+
+      <button
+
+        aria-pressed={simulation.visible}
+
+        onClick={() => dispatchSimulation({
+
+          type: "visibility",
+
+          value: !simulation.visible
+
+        })}
+
+      >
+
+        {simulation.visible
+          ? "Hide markers"
+          : "Show markers"}
+
+      </button>
+
+
+      {selectedDevice && (
+
+        <button
+          onClick={() => setSelectedId(null)}
+        >
+          View room
+        </button>
+
+      )}
+
+    </>
+
+  }
+
+>
+
+  {reset => (
+
+    <ComputerLabScene
+
+      nodes={simulatedLab.nodes}
+
+      links={simulatedLab.links}
+
+      selectedId={selectedId}
+
+      onSelect={setSelectedId}
+
+      cameras={cameras}
+
+      reset={reset}
+
+      simulation={simulation}
+
+    />
+
+  )}
+
+</SceneFrame>
+
 
             <aside className="computer-panel twin-inspector">
               <button aria-expanded={expanded} aria-controls="pc-info" onClick={() => setExpanded(!expanded)}>
                 Device details <span aria-hidden="true">{expanded ? "−" : "+"}</span>
               </button>
               <div id="pc-info" hidden={!expanded}>
-                {selectedDevice ? <DeviceInfo device={selectedDevice} links={lab.links} /> :
+                {selectedDevice ? <DeviceInfo device={selectedDevice}links={simulatedLab.links} /> :
                   <p>Select a computer or the access switch in the room or inventory.</p>}
               </div>
             </aside>
@@ -294,14 +588,53 @@ function DeviceInfo({ device, links }) {
   const fields = [
     ["Device ID", device.id], ["Name", device.name], ["Virtual IP address", device.ip],
     ["Subnet", subnet], ["Subnet mask", device.subnet_mask ?? "Not Available"], ["VLAN", device.vlan],
-    ["Device type", device.type], ["Faculty", device.zone], ["Availability", device.status.toUpperCase()],
+    ["Device type", device.type], ["Faculty", device.zone], ["Availability",
+  device.deviceAvailable
+    ? "AVAILABLE"
+    : "UNAVAILABLE"
+],
+
+["Core Network Reachability",
+  device.networkReachable
+    ? "REACHABLE"
+    : "NOT REACHABLE"
+],
+
+["Simulated Failure",
+  device.simulatedFailure
+    ? "ACTIVE"
+    : "NONE"
+],
   ];
   return <div className="twin-info">
     <h3>{device.name}</h3>
     <small>SIMULATION</small>
     <dl>{fields.map(([label,value]) => (
       <div key={label}><dt>{label}</dt>
-        <dd className={label === "Availability" && value === "ONLINE" ? "computer-online" : ""}>{value}</dd>
+       <dd
+  style={{
+
+    color:
+
+      ["AVAILABLE", "REACHABLE", "NONE"]
+        .includes(value)
+
+        ? "#20d99a"
+
+        : ["UNAVAILABLE", "ACTIVE"].includes(value)
+
+          ? "#ff647c"
+
+          : value === "NOT REACHABLE"
+
+            ? "#fbbf24"
+
+            : undefined
+
+  }}
+>
+  {value}
+</dd>
       </div>
     ))}</dl>
     <h4>Network statistics</h4>

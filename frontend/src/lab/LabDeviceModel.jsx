@@ -34,7 +34,7 @@ function DeviceShape({ type, color }) {
       return (
         <mesh>
           <sphereGeometry args={[0.65, 32, 32]} />
-          <meshStandardMaterial color="#168bdf" />
+         <meshStandardMaterial color={color} />
         </mesh>
       );
 
@@ -100,9 +100,13 @@ function DeviceShape({ type, color }) {
             args={[0.5, 0.5, 1.2, 32]}
           />
 
-          <meshStandardMaterial
-            color="#f59e0b"
-          />
+         <meshStandardMaterial
+  color={
+    color === "#168bdf"
+      ? "#f59e0b"
+      : color
+  }
+/> 
         </mesh>
       );
 
@@ -220,11 +224,12 @@ case "Laptop":
         <>
           <DeviceBox
             size={[1.3, 0.35, 0.7]}
-            color={
-              type === "Firewall"
-                ? "#f59e0b"
-                : color
-            }
+           color={
+  type === "Firewall" &&
+  color === "#168bdf"
+    ? "#f59e0b"
+    : color
+}
           />
 
           {[-0.45, -0.15, 0.15, 0.45].map((x) => (
@@ -250,10 +255,66 @@ export default function LabDeviceModel({
   onSelect
 }) {
 
-  const color =
-    device.status === "online"
-      ? "#168bdf"
-      : "#ff647c";
+  
+// Determine virtual device availability
+
+const isAvailable =
+  device.deviceAvailable ??
+  (device.status === "online");
+
+
+// Determine Core Switch reachability
+
+const isReachable =
+  device.networkReachable ?? isAvailable;
+
+
+// Separate unavailable and disconnected devices
+
+const isFailed = !isAvailable;
+
+const isDisconnected =
+  isAvailable && !isReachable;
+
+
+// Determine device model color
+
+const color = isFailed
+
+  ? "#ff647c"
+
+  : isDisconnected
+
+    ? "#d97706"
+
+    : "#168bdf";
+
+
+// Determine status indicator color
+
+const statusColor = isFailed
+
+  ? "#ff647c"
+
+  : isDisconnected
+
+    ? "#fbbf24"
+
+    : "#20d99a";
+
+
+// Human-readable network status
+
+const statusText = isFailed
+
+  ? "UNAVAILABLE"
+
+  : isDisconnected
+
+    ? "DISCONNECTED"
+
+    : "REACHABLE";
+
 
   // Shorten faculty device names for the 3D scene
 const shortName = device.name
@@ -289,19 +350,60 @@ const shortName = device.name
 
       {/* Device availability indicator */}
 
-      <mesh position={[0.65, 0.65, 0]}>
+      
+{/* Dynamic device status indicator */}
 
-        <sphereGeometry args={[0.08, 16, 16]} />
+<group position={[0.85, 1.25, 0]}>
 
-        <meshBasicMaterial
-          color={
-            device.status === "online"
-              ? "#20d99a"
-              : "#ff647c"
-          }
-        />
+  {/* Main status light */}
 
-      </mesh>
+  <mesh>
+
+    <sphereGeometry args={[0.13, 16, 16]} />
+
+    <meshBasicMaterial
+      color={statusColor}
+      toneMapped={false}
+    />
+
+  </mesh>
+
+
+  {/* Inner glow */}
+
+  <mesh>
+
+    <sphereGeometry args={[0.22, 16, 16]} />
+
+    <meshBasicMaterial
+      color={statusColor}
+      transparent
+      opacity={0.25}
+      depthWrite={false}
+      toneMapped={false}
+    />
+
+  </mesh>
+
+
+  {/* Outer glow */}
+
+  <mesh>
+
+    <sphereGeometry args={[0.32, 16, 16]} />
+
+    <meshBasicMaterial
+      color={statusColor}
+      transparent
+      opacity={0.08}
+      depthWrite={false}
+      toneMapped={false}
+    />
+
+  </mesh>
+
+</group>
+
 
 
       {/* Selected device ring */}
@@ -341,15 +443,41 @@ const shortName = device.name
           }}
         >
 
-          <strong>
+<strong>
   {selected ? device.name : shortName}
 </strong>
 
-         {selected && (
-  <small>
-    {device.ip || "Virtual WAN"}
+
+{/* Show network status for selected or affected devices */}
+
+{(selected || isFailed || isDisconnected) && (
+
+  <small
+    style={{
+      color: statusColor,
+      fontWeight: 600
+    }}
+  >
+
+    {statusText}
+
   </small>
+
 )}
+
+
+{/* Show IP address for selected devices */}
+
+{selected && (
+
+  <small>
+
+    {device.ip || "Virtual WAN"}
+
+  </small>
+
+)}
+
 
         </div>
 
