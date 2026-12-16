@@ -1,0 +1,415 @@
+import { SceneFrame } from "./SceneTools";
+import { zones } from "./zones";
+
+
+import { useEffect, useState } from "react";
+
+import LabScene from "./LabScene";
+
+import {
+  getLabTopology,
+  getLabStats
+} from "../services/labApi";
+
+import "./VirtualLab.css";
+
+
+
+// Main virtual network lab page
+export default function VirtualLab({ params, navigate, cameras }) {
+
+  const [topology, setTopology] = useState({
+    nodes: [],
+    links: []
+  });
+
+  const [stats, setStats] = useState(null);
+
+  const selectedId = params.get("device");
+  const activeZone = [...Object.keys(zones), "Core"].includes(params.get("zone")) ? params.get("zone") : "All";
+  const logical = params.get("view") === "logical" || activeZone === "Core";
+  function show(zone, topologyView, id, replace = false) {
+    const next = new URLSearchParams({mode: "lab"});
+    if (zone !== "All") next.set("zone", zone);
+    if (topologyView) next.set("view", "logical");
+    if (id) next.set("device", id);
+    navigate("?" + next, replace);
+  }
+  function openZone(zone) {
+    setDeviceSearch("");
+    show(zone, logical || zone === "Core");
+  }
+  function setSelectedId(id) {
+    show(activeZone, logical, id, true);
+  }
+  function onOpenLab() {
+    navigate("?mode=computers");
+  }
+
+  const [error, setError] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [deviceSearch, setDeviceSearch] = useState("");
+
+
+
+  // Load virtual network information
+  useEffect(() => {
+
+    let active = true;
+
+    async function loadLab() {
+
+      try {
+
+        const [topologyData, statsData] =
+          await Promise.all([
+            getLabTopology(),
+            getLabStats()
+          ]);
+
+        if (!active) return;
+
+        setTopology(topologyData);
+
+        setStats(statsData);
+
+        setError(null);
+
+      } catch (err) {
+
+        if (active) {
+          setError(err.message);
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false);
+        }
+
+      }
+    }
+
+    loadLab();
+
+    return () => {
+      active = false;
+    };
+
+  }, []);
+
+
+  // Get selected device information
+  const selectedDevice = topology.nodes.find(
+    (node) => node.id === selectedId
+  );
+
+  // Filter virtual devices by faculty and search text
+const filteredDevices = topology.nodes.filter(device => {
+
+  const matchesZone =
+    activeZone === "All" ||
+    device.zone === activeZone;
+
+  const query = deviceSearch.toLowerCase();
+
+  const matchesSearch =
+    device.name.toLowerCase().includes(query) ||
+    (device.ip || "").includes(query);
+
+  return matchesZone && matchesSearch;
+
+});
+
+  return (
+
+    <section className="virtual-lab">
+
+
+      <header className="lab-header">
+
+        <div>
+
+          <h1>Virtual University</h1>
+
+          <p>
+            Simulated campus · No physical devices required
+          </p>
+
+        </div>
+
+        <span className="lab-mode">
+          SIMULATION MODE
+        </span>
+
+      </header>
+      <div className="twin-bar">
+        <div className="twin-crumbs">
+          <button onClick={() => { setDeviceSearch(""); show("All", false); }}>Campus</button>
+          {activeZone !== "All" && <span> / {zones[activeZone]?.name ?? "Core Network"}</span>}
+        </div>
+        {activeZone !== "All" && <button onClick={() => openZone("All")}>Back to campus</button>}
+        <button className="open-lab" onClick={onOpenLab}>
+          Open Computing Lab · 40 PCs
+        </button>
+      </div>
+      {loading && (
+
+        <p>Loading virtual lab...</p>
+
+      )}
+
+
+      {error && (
+
+        <div className="lab-error">
+          Unable to load virtual lab: {error}
+        </div>
+
+      )}
+
+
+      {!loading && !error && (
+
+        <>
+
+          {/* Network statistics */}
+
+          
+<div className="lab-stats">
+
+  {[
+    ["Topology Nodes", stats?.total_devices],
+    ["Online Nodes", stats?.online_devices],
+    ["Network Links", stats?.total_links],
+    ["Total PCs", stats?.total_pcs],
+    ["Servers", stats?.total_servers],
+    ["Switches", stats?.total_switches],
+    ["Routers", stats?.total_routers],
+    ["Access Points", stats?.total_access_points]
+  ].map(([label, value]) => (
+
+    <div className="lab-panel" key={label}>
+
+      <p>{label}</p>
+
+      <h2
+        className={
+          label === "Online Nodes"
+            ? "lab-green"
+            : ""
+        }
+      >
+        {value ?? "--"}
+      </h2>
+
+    </div>
+
+  ))}
+
+</div>
+
+
+
+          <div className="lab-layout">
+
+
+            {/* Left network inventory panel */}
+
+            <aside className="lab-panel">
+
+              <h3>{activeZone === "All" ? "Network Devices" : activeZone + " inventory"}</h3>
+
+
+<input
+  className="lab-search"
+  placeholder="Search name or IP..."
+  value={deviceSearch}
+  onChange={event => {
+    setDeviceSearch(event.target.value);
+  }}
+/>
+
+<select
+  className="lab-zone-select"
+  value={activeZone}
+  onChange={event => {
+    openZone(event.target.value);
+  }}
+>
+
+  <option value="All">All Network Zones</option>
+
+  <option value="Core">Core Network</option>
+
+  <option value="Server Room">Server Room</option>
+
+  <option value="Computing">Faculty of Computing</option>
+
+  <option value="Engineering">Faculty of Engineering</option>
+
+</select>
+
+<small className="lab-result-count">
+  {filteredDevices.length} nodes found
+</small>
+
+
+              {filteredDevices.map((device) => (
+
+                <button
+
+                  key={device.id}
+
+                  className={
+                    selectedId === device.id
+                      ? "lab-device active"
+                      : "lab-device"
+                  }
+
+                  onClick={() => {
+                    setSelectedId(device.id);
+                  }}
+
+                >
+
+                  <strong>{device.name}</strong>
+
+                  <small>
+                    {device.ip || "Virtual WAN"}
+                  </small>
+
+                </button>
+
+              ))}
+
+            </aside>
+
+
+            {/* Central interactive 3D scene */}
+
+            <SceneFrame className="lab-panel lab-scene" caption="Simulation · Drag to orbit / Scroll to zoom"
+              tools={<>
+                {activeZone !== "All" && <button onClick={() => openZone("All")}>Campus overview</button>}
+                {activeZone === "Computing" && <button onClick={onOpenLab}>Enter lab</button>}
+                <button aria-pressed={!logical} onClick={() => show(activeZone === "Core" ? "All" : activeZone, false, selectedId)}>Campus 3D</button>
+                <button aria-pressed={logical} onClick={() => show(activeZone, true, selectedId)}>Logical topology</button>
+              </>}>
+              {reset => <LabScene nodes={topology.nodes} links={topology.links} selectedId={selectedId}
+                onSelect={setSelectedId} zone={activeZone} onZone={openZone} logical={logical}
+                cameras={cameras} reset={reset} />}
+            </SceneFrame>
+
+            {/* Right device details panel */}
+
+            <aside className="lab-panel">
+
+              <h3>{selectedDevice ? "Node Details" : "Explore campus"}</h3>
+              {!selectedDevice && <>
+                {Object.entries(zones).map(([key, info]) => (
+                  <button key={key} className="twin-zone" style={{"--zone":info.color}}
+                    aria-pressed={activeZone === key} onClick={() => openZone(key)}>{info.name}</button>
+                ))}
+                {activeZone === "Computing" && <button className="lab-open-computer-button" onClick={onOpenLab}>
+                  Enter Computing Lab
+                </button>}
+              </>}
+
+              {selectedDevice ? (
+
+                
+
+                <div className="lab-details">
+
+                  <button className="twin-zone" onClick={() => setSelectedId(null)}>Clear selection</button>
+                  <h2>{selectedDevice.name}</h2>
+
+                  <p>Device ID</p>
+
+                  <strong>
+                    {selectedDevice.id}
+                  </strong>
+
+                  <p>IP Address</p>
+
+                  <strong>
+                    {selectedDevice.ip || "Virtual WAN"}
+                  </strong>
+
+                  <p>Device Type</p>
+
+                  <strong>
+                    {selectedDevice.type}
+                  </strong>
+
+
+<p>Network Zone</p>
+
+<strong>
+  {selectedDevice.zone || "Not assigned"}
+</strong>
+
+<p>VLAN ID</p>
+
+<strong>
+  {selectedDevice.vlan ?? "Not assigned"}
+</strong>
+
+<p>Represented Devices</p>
+
+<strong>
+  {selectedDevice.device_count ?? 1}
+</strong>
+
+
+                  <p>Availability</p>
+
+                  <strong className="lab-green">
+                    {selectedDevice.status.toUpperCase()}
+                  </strong>
+
+                  <p>Data Source</p>
+
+                  <strong>SIMULATION</strong>
+
+                  {selectedDevice.id === "com-lab-pcs" && (
+  <button
+    className="lab-open-computer-button"
+    onClick={onOpenLab}
+  >
+    Open Computer Lab (40 PCs)
+  </button>
+)}
+
+                </div>
+
+              ) : (
+
+                <p>
+                  Select a building to filter the inventory. Select a device for details.
+                </p>
+
+              )}
+
+            </aside>
+
+          </div>
+
+
+          <p className="lab-notice">
+
+            Educational virtual network model.
+            No actual network packets are transmitted.
+
+          </p>
+
+        </>
+
+      )}
+
+    </section>
+
+  );
+}

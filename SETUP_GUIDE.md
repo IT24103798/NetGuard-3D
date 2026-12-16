@@ -1,0 +1,60 @@
+# NetGuard 3D Phase 14 | Windows setup for Kavindu
+
+Extract the ZIP completely. Open PowerShell in the extracted NetGuard_3D_Phase_14 folder containing backend, frontend and documentation. Start each terminal in this folder.
+
+## Install once
+
+Use 64-bit Python 3.14 with the Windows Python launcher and Node.js 24 with npm. The first installation needs internet access. Calling the virtual environment's Python directly avoids PowerShell activation issues.
+
+```powershell
+py -3.14 --version
+node --version
+npm.cmd --version
+py -3.14 -m venv .venv-local
+.\.venv-local\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+Copy-Item .\frontend\.env.example .\frontend\.env
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+```
+
+Copy the example only on first setup. The frontend defaults to http://127.0.0.1:8000. VITE_ variables are public browser settings. Keep passwords and private tokens out of them. Rebuild after changing settings or source files.
+
+## Start the dashboard
+
+In terminal one, start FastAPI.
+
+```powershell
+.\.venv-local\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+The backend creates backend/data/netguard.db and its tables automatically. This copy starts with fresh monitoring history. No database restore is needed. The monitor runs independently and uses approved local interfaces. If Wi-Fi is absent, use Configure monitored endpoints in Real Network Monitoring.
+
+In terminal two, serve the built frontend.
+
+```powershell
+.\.venv-local\Scripts\python.exe -m http.server 5173 --bind 127.0.0.1 --directory frontend/dist
+```
+
+Open [NetGuard 3D](http://localhost:5173/). Keep both terminals running. Press Ctrl+C in each when finished. For frontend development, replace the static server command with `npm.cmd --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Only run one frontend server at a time. Keep port 5173 for the backend's allowed browser origins.
+
+## Check the installation
+
+- Open Real Network Monitoring and wait for the first sample. Check [API health](http://127.0.0.1:8000/api/health) if the dashboard says offline.
+- Open Virtual University, select Computing Faculty and choose Enter lab. The campus contains 28 nodes, 27 links and 105 represented PCs, including the 40 Computing Lab PCs. The virtual views can run with only the built frontend. Use a WebGL-capable browser.
+- If port 5173 or 8000 is occupied, check for a server already running before starting another.
+
+## Optional tests
+
+Run in a third terminal. Browser checks require Google Chrome, Playwright and both servers above.
+
+```powershell
+Push-Location backend
+..\.venv-local\Scripts\python.exe -m pytest -q
+Pop-Location
+npm.cmd --prefix frontend run lint
+.\.venv-local\Scripts\python.exe -m pip install playwright
+.\.venv-local\Scripts\python.exe documentation/check_navigation.py
+.\.venv-local\Scripts\python.exe documentation/check_phase14.py
+```
+
+See [Phase 14](documentation/phase-14.md) and [hybrid setup](documentation/hybrid.md) for the data model and campus snapshot workflow.

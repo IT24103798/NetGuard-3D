@@ -1,0 +1,2579 @@
+{
+  "devices": [
+    {
+      "device_id": "internet-01",
+      "name": "Internet",
+      "ip": null,
+      "type": "Cloud",
+      "position": [
+        0,
+        3,
+        -16
+      ],
+      "zone": "Core",
+      "vlan": null,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "edge-router",
+      "name": "Edge Router",
+      "ip": "192.168.10.1",
+      "type": "Router",
+      "position": [
+        0,
+        1,
+        -12
+      ],
+      "zone": "Core",
+      "vlan": 10,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "firewall-01",
+      "name": "Firewall",
+      "ip": "192.168.10.254",
+      "type": "Firewall",
+      "position": [
+        0,
+        1,
+        -8
+      ],
+      "zone": "Core",
+      "vlan": 10,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "core-switch",
+      "name": "Core Switch",
+      "ip": "192.168.10.2",
+      "type": "Switch",
+      "position": [
+        0,
+        1,
+        -4
+      ],
+      "zone": "Core",
+      "vlan": 10,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "server-switch",
+      "name": "Server Room Switch",
+      "ip": "192.168.20.2",
+      "type": "Switch",
+      "position": [
+        -18,
+        1,
+        1
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "dns-server",
+      "name": "DNS Server",
+      "ip": "192.168.20.10",
+      "type": "Server",
+      "position": [
+        -26,
+        0,
+        7
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "web-server",
+      "name": "Web Server",
+      "ip": "192.168.20.20",
+      "type": "Server",
+      "position": [
+        -22,
+        0,
+        7
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "mail-server",
+      "name": "Mail Server",
+      "ip": "192.168.20.30",
+      "type": "Server",
+      "position": [
+        -18,
+        0,
+        7
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "file-server",
+      "name": "File Server",
+      "ip": "192.168.20.40",
+      "type": "Server",
+      "position": [
+        -14,
+        0,
+        7
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "identity-server",
+      "name": "Identity Server",
+      "ip": "192.168.20.50",
+      "type": "Server",
+      "position": [
+        -10,
+        0,
+        7
+      ],
+      "zone": "Server Room",
+      "vlan": 20,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-router",
+      "name": "Computing Router",
+      "ip": "192.168.30.1",
+      "type": "Router",
+      "position": [
+        0,
+        1,
+        1
+      ],
+      "zone": "Computing",
+      "vlan": 30,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-switch",
+      "name": "Computing Building Switch",
+      "ip": "192.168.30.2",
+      "type": "Switch",
+      "position": [
+        0,
+        1,
+        5
+      ],
+      "zone": "Computing",
+      "vlan": 30,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-lab-switch",
+      "name": "Computing Lab Switch",
+      "ip": "192.168.31.2",
+      "type": "Switch",
+      "position": [
+        -5,
+        0,
+        10
+      ],
+      "zone": "Computing",
+      "vlan": 31,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-wifi-switch",
+      "name": "Computing Wi-Fi Switch",
+      "ip": "192.168.32.2",
+      "type": "Switch",
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "zone": "Computing",
+      "vlan": 32,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-staff-switch",
+      "name": "Computing Staff Switch",
+      "ip": "192.168.33.2",
+      "type": "Switch",
+      "position": [
+        5,
+        0,
+        10
+      ],
+      "zone": "Computing",
+      "vlan": 33,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-lab-pcs",
+      "name": "Computing Lab PCs (40)",
+      "ip": "192.168.31.10",
+      "type": "Workstation",
+      "position": [
+        -5,
+        0,
+        16
+      ],
+      "zone": "Computing",
+      "vlan": 31,
+      "device_count": 40,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-access-point",
+      "name": "Computing Access Point",
+      "ip": "192.168.32.3",
+      "type": "Access Point",
+      "position": [
+        0,
+        0,
+        15
+      ],
+      "zone": "Computing",
+      "vlan": 32,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-students",
+      "name": "Computing Wi-Fi Students",
+      "ip": "192.168.32.10",
+      "type": "Laptop",
+      "position": [
+        0,
+        0,
+        20
+      ],
+      "zone": "Computing",
+      "vlan": 32,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "com-lecturer-pcs",
+      "name": "Computing Lecturer PCs (20)",
+      "ip": "192.168.33.10",
+      "type": "Workstation",
+      "position": [
+        5,
+        0,
+        16
+      ],
+      "zone": "Computing",
+      "vlan": 33,
+      "device_count": 20,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-router",
+      "name": "Engineering Router",
+      "ip": "192.168.40.1",
+      "type": "Router",
+      "position": [
+        18,
+        1,
+        1
+      ],
+      "zone": "Engineering",
+      "vlan": 40,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-switch",
+      "name": "Engineering Building Switch",
+      "ip": "192.168.40.2",
+      "type": "Switch",
+      "position": [
+        18,
+        1,
+        5
+      ],
+      "zone": "Engineering",
+      "vlan": 40,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-lab-switch",
+      "name": "Engineering Lab Switch",
+      "ip": "192.168.41.2",
+      "type": "Switch",
+      "position": [
+        13,
+        0,
+        10
+      ],
+      "zone": "Engineering",
+      "vlan": 41,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-wifi-switch",
+      "name": "Engineering Wi-Fi Switch",
+      "ip": "192.168.42.2",
+      "type": "Switch",
+      "position": [
+        18,
+        0,
+        10
+      ],
+      "zone": "Engineering",
+      "vlan": 42,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-staff-switch",
+      "name": "Engineering Staff Switch",
+      "ip": "192.168.43.2",
+      "type": "Switch",
+      "position": [
+        23,
+        0,
+        10
+      ],
+      "zone": "Engineering",
+      "vlan": 43,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-lab-pcs",
+      "name": "Engineering Lab PCs (30)",
+      "ip": "192.168.41.10",
+      "type": "Workstation",
+      "position": [
+        13,
+        0,
+        16
+      ],
+      "zone": "Engineering",
+      "vlan": 41,
+      "device_count": 30,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-access-point",
+      "name": "Engineering Access Point",
+      "ip": "192.168.42.3",
+      "type": "Access Point",
+      "position": [
+        18,
+        0,
+        15
+      ],
+      "zone": "Engineering",
+      "vlan": 42,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-students",
+      "name": "Engineering Wi-Fi Students",
+      "ip": "192.168.42.10",
+      "type": "Laptop",
+      "position": [
+        18,
+        0,
+        20
+      ],
+      "zone": "Engineering",
+      "vlan": 42,
+      "device_count": 1,
+      "status": "online",
+      "source": "simulation"
+    },
+    {
+      "device_id": "eng-lecturer-pcs",
+      "name": "Engineering Lecturer PCs (15)",
+      "ip": "192.168.43.10",
+      "type": "Workstation",
+      "position": [
+        23,
+        0,
+        16
+      ],
+      "zone": "Engineering",
+      "vlan": 43,
+      "device_count": 15,
+      "status": "online",
+      "source": "simulation"
+    }
+  ],
+  "topology": {
+    "name": "University Campus Network",
+    "source": "simulation",
+    "nodes": [
+      {
+        "id": "internet-01",
+        "name": "Internet",
+        "ip": null,
+        "type": "Cloud",
+        "position": [
+          0,
+          3,
+          -16
+        ],
+        "zone": "Core",
+        "vlan": null,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "edge-router",
+        "name": "Edge Router",
+        "ip": "192.168.10.1",
+        "type": "Router",
+        "position": [
+          0,
+          1,
+          -12
+        ],
+        "zone": "Core",
+        "vlan": 10,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "firewall-01",
+        "name": "Firewall",
+        "ip": "192.168.10.254",
+        "type": "Firewall",
+        "position": [
+          0,
+          1,
+          -8
+        ],
+        "zone": "Core",
+        "vlan": 10,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "core-switch",
+        "name": "Core Switch",
+        "ip": "192.168.10.2",
+        "type": "Switch",
+        "position": [
+          0,
+          1,
+          -4
+        ],
+        "zone": "Core",
+        "vlan": 10,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "server-switch",
+        "name": "Server Room Switch",
+        "ip": "192.168.20.2",
+        "type": "Switch",
+        "position": [
+          -18,
+          1,
+          1
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "dns-server",
+        "name": "DNS Server",
+        "ip": "192.168.20.10",
+        "type": "Server",
+        "position": [
+          -26,
+          0,
+          7
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "web-server",
+        "name": "Web Server",
+        "ip": "192.168.20.20",
+        "type": "Server",
+        "position": [
+          -22,
+          0,
+          7
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "mail-server",
+        "name": "Mail Server",
+        "ip": "192.168.20.30",
+        "type": "Server",
+        "position": [
+          -18,
+          0,
+          7
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "file-server",
+        "name": "File Server",
+        "ip": "192.168.20.40",
+        "type": "Server",
+        "position": [
+          -14,
+          0,
+          7
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "identity-server",
+        "name": "Identity Server",
+        "ip": "192.168.20.50",
+        "type": "Server",
+        "position": [
+          -10,
+          0,
+          7
+        ],
+        "zone": "Server Room",
+        "vlan": 20,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-router",
+        "name": "Computing Router",
+        "ip": "192.168.30.1",
+        "type": "Router",
+        "position": [
+          0,
+          1,
+          1
+        ],
+        "zone": "Computing",
+        "vlan": 30,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-switch",
+        "name": "Computing Building Switch",
+        "ip": "192.168.30.2",
+        "type": "Switch",
+        "position": [
+          0,
+          1,
+          5
+        ],
+        "zone": "Computing",
+        "vlan": 30,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-lab-switch",
+        "name": "Computing Lab Switch",
+        "ip": "192.168.31.2",
+        "type": "Switch",
+        "position": [
+          -5,
+          0,
+          10
+        ],
+        "zone": "Computing",
+        "vlan": 31,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-wifi-switch",
+        "name": "Computing Wi-Fi Switch",
+        "ip": "192.168.32.2",
+        "type": "Switch",
+        "position": [
+          0,
+          0,
+          10
+        ],
+        "zone": "Computing",
+        "vlan": 32,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-staff-switch",
+        "name": "Computing Staff Switch",
+        "ip": "192.168.33.2",
+        "type": "Switch",
+        "position": [
+          5,
+          0,
+          10
+        ],
+        "zone": "Computing",
+        "vlan": 33,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-lab-pcs",
+        "name": "Computing Lab PCs (40)",
+        "ip": "192.168.31.10",
+        "type": "Workstation",
+        "position": [
+          -5,
+          0,
+          16
+        ],
+        "zone": "Computing",
+        "vlan": 31,
+        "device_count": 40,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-access-point",
+        "name": "Computing Access Point",
+        "ip": "192.168.32.3",
+        "type": "Access Point",
+        "position": [
+          0,
+          0,
+          15
+        ],
+        "zone": "Computing",
+        "vlan": 32,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-students",
+        "name": "Computing Wi-Fi Students",
+        "ip": "192.168.32.10",
+        "type": "Laptop",
+        "position": [
+          0,
+          0,
+          20
+        ],
+        "zone": "Computing",
+        "vlan": 32,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "com-lecturer-pcs",
+        "name": "Computing Lecturer PCs (20)",
+        "ip": "192.168.33.10",
+        "type": "Workstation",
+        "position": [
+          5,
+          0,
+          16
+        ],
+        "zone": "Computing",
+        "vlan": 33,
+        "device_count": 20,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-router",
+        "name": "Engineering Router",
+        "ip": "192.168.40.1",
+        "type": "Router",
+        "position": [
+          18,
+          1,
+          1
+        ],
+        "zone": "Engineering",
+        "vlan": 40,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-switch",
+        "name": "Engineering Building Switch",
+        "ip": "192.168.40.2",
+        "type": "Switch",
+        "position": [
+          18,
+          1,
+          5
+        ],
+        "zone": "Engineering",
+        "vlan": 40,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-lab-switch",
+        "name": "Engineering Lab Switch",
+        "ip": "192.168.41.2",
+        "type": "Switch",
+        "position": [
+          13,
+          0,
+          10
+        ],
+        "zone": "Engineering",
+        "vlan": 41,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-wifi-switch",
+        "name": "Engineering Wi-Fi Switch",
+        "ip": "192.168.42.2",
+        "type": "Switch",
+        "position": [
+          18,
+          0,
+          10
+        ],
+        "zone": "Engineering",
+        "vlan": 42,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-staff-switch",
+        "name": "Engineering Staff Switch",
+        "ip": "192.168.43.2",
+        "type": "Switch",
+        "position": [
+          23,
+          0,
+          10
+        ],
+        "zone": "Engineering",
+        "vlan": 43,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-lab-pcs",
+        "name": "Engineering Lab PCs (30)",
+        "ip": "192.168.41.10",
+        "type": "Workstation",
+        "position": [
+          13,
+          0,
+          16
+        ],
+        "zone": "Engineering",
+        "vlan": 41,
+        "device_count": 30,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-access-point",
+        "name": "Engineering Access Point",
+        "ip": "192.168.42.3",
+        "type": "Access Point",
+        "position": [
+          18,
+          0,
+          15
+        ],
+        "zone": "Engineering",
+        "vlan": 42,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-students",
+        "name": "Engineering Wi-Fi Students",
+        "ip": "192.168.42.10",
+        "type": "Laptop",
+        "position": [
+          18,
+          0,
+          20
+        ],
+        "zone": "Engineering",
+        "vlan": 42,
+        "device_count": 1,
+        "status": "online",
+        "source": "simulation"
+      },
+      {
+        "id": "eng-lecturer-pcs",
+        "name": "Engineering Lecturer PCs (15)",
+        "ip": "192.168.43.10",
+        "type": "Workstation",
+        "position": [
+          23,
+          0,
+          16
+        ],
+        "zone": "Engineering",
+        "vlan": 43,
+        "device_count": 15,
+        "status": "online",
+        "source": "simulation"
+      }
+    ],
+    "links": [
+      {
+        "source": "internet-01",
+        "target": "edge-router"
+      },
+      {
+        "source": "edge-router",
+        "target": "firewall-01"
+      },
+      {
+        "source": "firewall-01",
+        "target": "core-switch"
+      },
+      {
+        "source": "core-switch",
+        "target": "server-switch"
+      },
+      {
+        "source": "core-switch",
+        "target": "com-router"
+      },
+      {
+        "source": "core-switch",
+        "target": "eng-router"
+      },
+      {
+        "source": "server-switch",
+        "target": "dns-server"
+      },
+      {
+        "source": "server-switch",
+        "target": "web-server"
+      },
+      {
+        "source": "server-switch",
+        "target": "mail-server"
+      },
+      {
+        "source": "server-switch",
+        "target": "file-server"
+      },
+      {
+        "source": "server-switch",
+        "target": "identity-server"
+      },
+      {
+        "source": "com-router",
+        "target": "com-switch"
+      },
+      {
+        "source": "com-switch",
+        "target": "com-lab-switch"
+      },
+      {
+        "source": "com-switch",
+        "target": "com-wifi-switch"
+      },
+      {
+        "source": "com-switch",
+        "target": "com-staff-switch"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs"
+      },
+      {
+        "source": "com-wifi-switch",
+        "target": "com-access-point"
+      },
+      {
+        "source": "com-access-point",
+        "target": "com-students"
+      },
+      {
+        "source": "com-staff-switch",
+        "target": "com-lecturer-pcs"
+      },
+      {
+        "source": "eng-router",
+        "target": "eng-switch"
+      },
+      {
+        "source": "eng-switch",
+        "target": "eng-lab-switch"
+      },
+      {
+        "source": "eng-switch",
+        "target": "eng-wifi-switch"
+      },
+      {
+        "source": "eng-switch",
+        "target": "eng-staff-switch"
+      },
+      {
+        "source": "eng-lab-switch",
+        "target": "eng-lab-pcs"
+      },
+      {
+        "source": "eng-wifi-switch",
+        "target": "eng-access-point"
+      },
+      {
+        "source": "eng-access-point",
+        "target": "eng-students"
+      },
+      {
+        "source": "eng-staff-switch",
+        "target": "eng-lecturer-pcs"
+      }
+    ]
+  },
+  "stats": {
+    "total_devices": 28,
+    "online_devices": 28,
+    "unreachable_devices": 0,
+    "total_links": 27,
+    "total_servers": 5,
+    "total_access_points": 2,
+    "total_pcs": 105,
+    "total_switches": 10,
+    "total_routers": 3,
+    "total_zones": 3,
+    "source": "simulation"
+  },
+  "computing": {
+    "group_id": "com-lab-pcs",
+    "name": "Computing Lab PCs (40)",
+    "zone": "Computing",
+    "vlan": 31,
+    "source": "simulation",
+    "total_computers": 40,
+    "online_computers": 40,
+    "computers": [
+      {
+        "id": "com-lab-pcs-01",
+        "name": "PC-01",
+        "ip": "192.168.31.10",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-02",
+        "name": "PC-02",
+        "ip": "192.168.31.11",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-03",
+        "name": "PC-03",
+        "ip": "192.168.31.12",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-04",
+        "name": "PC-04",
+        "ip": "192.168.31.13",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-05",
+        "name": "PC-05",
+        "ip": "192.168.31.14",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-06",
+        "name": "PC-06",
+        "ip": "192.168.31.15",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-07",
+        "name": "PC-07",
+        "ip": "192.168.31.16",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-08",
+        "name": "PC-08",
+        "ip": "192.168.31.17",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-09",
+        "name": "PC-09",
+        "ip": "192.168.31.18",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-10",
+        "name": "PC-10",
+        "ip": "192.168.31.19",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-11",
+        "name": "PC-11",
+        "ip": "192.168.31.20",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-12",
+        "name": "PC-12",
+        "ip": "192.168.31.21",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-13",
+        "name": "PC-13",
+        "ip": "192.168.31.22",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-14",
+        "name": "PC-14",
+        "ip": "192.168.31.23",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-15",
+        "name": "PC-15",
+        "ip": "192.168.31.24",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-16",
+        "name": "PC-16",
+        "ip": "192.168.31.25",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-17",
+        "name": "PC-17",
+        "ip": "192.168.31.26",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-18",
+        "name": "PC-18",
+        "ip": "192.168.31.27",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-19",
+        "name": "PC-19",
+        "ip": "192.168.31.28",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-20",
+        "name": "PC-20",
+        "ip": "192.168.31.29",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-21",
+        "name": "PC-21",
+        "ip": "192.168.31.30",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-22",
+        "name": "PC-22",
+        "ip": "192.168.31.31",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-23",
+        "name": "PC-23",
+        "ip": "192.168.31.32",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-24",
+        "name": "PC-24",
+        "ip": "192.168.31.33",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-25",
+        "name": "PC-25",
+        "ip": "192.168.31.34",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-26",
+        "name": "PC-26",
+        "ip": "192.168.31.35",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-27",
+        "name": "PC-27",
+        "ip": "192.168.31.36",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-28",
+        "name": "PC-28",
+        "ip": "192.168.31.37",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-29",
+        "name": "PC-29",
+        "ip": "192.168.31.38",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-30",
+        "name": "PC-30",
+        "ip": "192.168.31.39",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-31",
+        "name": "PC-31",
+        "ip": "192.168.31.40",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-32",
+        "name": "PC-32",
+        "ip": "192.168.31.41",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-33",
+        "name": "PC-33",
+        "ip": "192.168.31.42",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-34",
+        "name": "PC-34",
+        "ip": "192.168.31.43",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-35",
+        "name": "PC-35",
+        "ip": "192.168.31.44",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-36",
+        "name": "PC-36",
+        "ip": "192.168.31.45",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-37",
+        "name": "PC-37",
+        "ip": "192.168.31.46",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-38",
+        "name": "PC-38",
+        "ip": "192.168.31.47",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-39",
+        "name": "PC-39",
+        "ip": "192.168.31.48",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-40",
+        "name": "PC-40",
+        "ip": "192.168.31.49",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          12
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "com-lab-switch",
+        "name": "Computing Lab Switch",
+        "ip": "192.168.31.2",
+        "type": "Switch",
+        "zone": "Computing",
+        "vlan": 31,
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          0,
+          1,
+          -5
+        ]
+      },
+      {
+        "id": "com-lab-pcs-01",
+        "name": "PC-01",
+        "ip": "192.168.31.10",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-02",
+        "name": "PC-02",
+        "ip": "192.168.31.11",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-03",
+        "name": "PC-03",
+        "ip": "192.168.31.12",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-04",
+        "name": "PC-04",
+        "ip": "192.168.31.13",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-05",
+        "name": "PC-05",
+        "ip": "192.168.31.14",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-06",
+        "name": "PC-06",
+        "ip": "192.168.31.15",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-07",
+        "name": "PC-07",
+        "ip": "192.168.31.16",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-08",
+        "name": "PC-08",
+        "ip": "192.168.31.17",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "com-lab-pcs-09",
+        "name": "PC-09",
+        "ip": "192.168.31.18",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-10",
+        "name": "PC-10",
+        "ip": "192.168.31.19",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-11",
+        "name": "PC-11",
+        "ip": "192.168.31.20",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-12",
+        "name": "PC-12",
+        "ip": "192.168.31.21",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-13",
+        "name": "PC-13",
+        "ip": "192.168.31.22",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-14",
+        "name": "PC-14",
+        "ip": "192.168.31.23",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-15",
+        "name": "PC-15",
+        "ip": "192.168.31.24",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-16",
+        "name": "PC-16",
+        "ip": "192.168.31.25",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          3
+        ]
+      },
+      {
+        "id": "com-lab-pcs-17",
+        "name": "PC-17",
+        "ip": "192.168.31.26",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-18",
+        "name": "PC-18",
+        "ip": "192.168.31.27",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-19",
+        "name": "PC-19",
+        "ip": "192.168.31.28",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-20",
+        "name": "PC-20",
+        "ip": "192.168.31.29",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-21",
+        "name": "PC-21",
+        "ip": "192.168.31.30",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-22",
+        "name": "PC-22",
+        "ip": "192.168.31.31",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-23",
+        "name": "PC-23",
+        "ip": "192.168.31.32",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-24",
+        "name": "PC-24",
+        "ip": "192.168.31.33",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          6
+        ]
+      },
+      {
+        "id": "com-lab-pcs-25",
+        "name": "PC-25",
+        "ip": "192.168.31.34",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-26",
+        "name": "PC-26",
+        "ip": "192.168.31.35",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-27",
+        "name": "PC-27",
+        "ip": "192.168.31.36",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-28",
+        "name": "PC-28",
+        "ip": "192.168.31.37",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-29",
+        "name": "PC-29",
+        "ip": "192.168.31.38",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-30",
+        "name": "PC-30",
+        "ip": "192.168.31.39",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-31",
+        "name": "PC-31",
+        "ip": "192.168.31.40",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-32",
+        "name": "PC-32",
+        "ip": "192.168.31.41",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          9
+        ]
+      },
+      {
+        "id": "com-lab-pcs-33",
+        "name": "PC-33",
+        "ip": "192.168.31.42",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -10.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-34",
+        "name": "PC-34",
+        "ip": "192.168.31.43",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -7.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-35",
+        "name": "PC-35",
+        "ip": "192.168.31.44",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -4.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-36",
+        "name": "PC-36",
+        "ip": "192.168.31.45",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          -1.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-37",
+        "name": "PC-37",
+        "ip": "192.168.31.46",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          1.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-38",
+        "name": "PC-38",
+        "ip": "192.168.31.47",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          4.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-39",
+        "name": "PC-39",
+        "ip": "192.168.31.48",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          7.5,
+          0,
+          12
+        ]
+      },
+      {
+        "id": "com-lab-pcs-40",
+        "name": "PC-40",
+        "ip": "192.168.31.49",
+        "type": "Workstation",
+        "zone": "Computing",
+        "vlan": 31,
+        "subnet_mask": "255.255.255.0",
+        "group_id": "com-lab-pcs",
+        "status": "online",
+        "source": "simulation",
+        "position": [
+          10.5,
+          0,
+          12
+        ]
+      }
+    ],
+    "links": [
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-01"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-02"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-03"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-04"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-05"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-06"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-07"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-08"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-09"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-10"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-11"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-12"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-13"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-14"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-15"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-16"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-17"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-18"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-19"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-20"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-21"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-22"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-23"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-24"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-25"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-26"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-27"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-28"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-29"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-30"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-31"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-32"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-33"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-34"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-35"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-36"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-37"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-38"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-39"
+      },
+      {
+        "source": "com-lab-switch",
+        "target": "com-lab-pcs-40"
+      }
+    ]
+  }
+}

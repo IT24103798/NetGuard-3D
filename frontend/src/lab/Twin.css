@@ -1,0 +1,56 @@
+.twin-bar, .twin-tools, .twin-crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.twin-bar { margin: 12px 0 18px; color: #aec2da; font-size: 14px; }
+.twin-crumbs { margin-right: auto; }
+.twin-bar button, .twin-tools button, .twin-zone, .twin-building, .twin-inspector button {
+  color: #b8d5eb; background: #0b2035f5; border: 1px solid #2c536c;
+  border-radius: 8px; font: 600 12px "Segoe UI", sans-serif; cursor: pointer; padding: 9px 12px;
+}
+.twin-crumbs button { border: none; padding: 6px; color: #63e6ff; background: transparent; }
+.twin-bar button:hover, .twin-tools button:hover, .twin-tools button[aria-pressed=true],
+.twin-inspector button:hover { color: #63ebff; border-color: #1cd7f7; background: #103950; }
+.twin-bar .computer-simulation, .ng-content .twin-bar .open-lab { margin: 0; }
+.twin-frame { position: relative; isolation: isolate; background: #09192c; }
+.ng-content .twin-frame:is(:fullscreen,.twin-expanded) {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 21000000;
+  max-height: none; border: 0; border-radius: 0;
+}
+.twin-tools { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 12; gap: 5px; pointer-events: none; }
+.twin-tools button { pointer-events: auto; padding: 8px; }
+.twin-caption {
+  position: absolute; bottom: 12px; left: 12px; z-index: 10; pointer-events: none;
+  padding: 7px 10px; font-size: 12px; background: #061527e6; border-radius: 7px; color: #c6dfef;
+}
+.twin-building, .twin-zone { border-color: var(--zone,#3f6b83); color: var(--zone,#b8e5ff); }
+.twin-building { white-space: nowrap; font-size: 11px; padding: 6px 8px; box-shadow: 0 4px 16px #0005; }
+.twin-zone { width: 100%; margin: 6px 0; text-align: left; }
+.twin-zone[aria-pressed=true], .twin-zone:hover, .twin-building:hover { background: #173b54; }
+.twin-inspector button { width: 100%; display: flex; justify-content: space-between; }
+.twin-info { overflow-wrap: anywhere; font-size: 13px; }
+.twin-info small { color: #ffce70; }
+.twin-info h4 { padding-top: 12px; border-top: 1px solid #2b415b; margin-bottom: 6px; }
+.twin-info dd { margin: 3px 0 12px; font-weight: 600; }
+.twin-info dt { color: #a6bed6; font-size: 12px; }
+.ng-content :is(.computer-lab,.virtual-lab) { animation: enter-twin .34s ease-out; }
+.ng-content :is(.computer-stats,.lab-stats) { gap: 8px; }
+.ng-content :is(.computer-stats,.lab-stats) > div { padding: 10px 14px; }
+.ng-content :is(.computer-stats,.lab-stats) :is(p,h2) { margin: 2px 0; }
+.ng-content :is(.computer-stats,.lab-stats) h2 { font-size: 21px; }
+@keyframes enter-twin { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ng-content :is(.computer-lab,.virtual-lab) { animation: none; }
+}
+@media (max-width: 650px) {
+  .twin-building { font-size: 10px; padding: 4px; }
+  .twin-tools button { font-size: 11px; padding: 5px; }
+  .twin-tools { top: 6px; left: 6px; right: 6px; }
+  .twin-caption { font-size: 10px; }
+}
+
+.twin-floating {
+  position: absolute; right: 12px; top: 84px; z-index: 11;
+  padding: 12px; width: min(245px, 80%); max-height: calc(100% - 150px); overflow: auto;
+  background: #081c30ee; border: 1px solid #38546e; border-radius: 10px;
+}
+.twin-floating summary { color: #68dfff; font-size: 13px; cursor: pointer; }
