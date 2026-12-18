@@ -6,7 +6,7 @@ import FailureEventHistory from "./FailureEventHistory";
 import RecoveryStatistics from "./RecoveryStatistics";
 import "./FailureScenarioPanel.css";
 
-export default function FailureScenarioPanel({simulation:s,dispatch,select,selected}) {
+export default function FailureScenarioPanel({simulation:s,dispatch,select,selected,records}) {
   const [id,setId]=useState("normal");
   const [custom,setCustom]=useState([]);
   const [duration,setDuration]=useState(0);
@@ -14,8 +14,8 @@ export default function FailureScenarioPanel({simulation:s,dispatch,select,selec
   const preset=scenarios.find(p=>p.id===id);
   const targets=targetsFor(id,custom);
   const active=s.open.filter(i=>i.scenarioId===id);
-  const impact=useMemo(()=>analyze(s.failedDevices),[s.failedDevices]);
-  const projected=useMemo(()=>showPreview && preview(s.failedDevices,id,custom),[showPreview,s.failedDevices,id,custom]);
+  const impact=useMemo(()=>analyze(s.failedDevices,records),[s.failedDevices,records]);
+  const projected=useMemo(()=>showPreview && preview(s.failedDevices,id,custom,records),[records,showPreview,s.failedDevices,id,custom]);
   const send=type=>dispatch({type,id,custom,duration});
   return <section className="fr" aria-label="Virtual failure and recovery">
     <header><b>Failure &amp; recovery</b> Virtual only &middot; {s.time.toFixed(1)} s &middot; {s.running?"Running":"Paused"}
@@ -30,9 +30,9 @@ export default function FailureScenarioPanel({simulation:s,dispatch,select,selec
       <p><b>{preset.category}</b> &middot; {preset.description} {preset.lesson} {preset.impact}</p>
       {id==="custom" && <fieldset className="fr-grid"><legend>Logical devices</legend>
         {nodes.map(n=><label key={n.id}><input type="checkbox" checked={custom.includes(n.id)}
-          onChange={e=>setCustom(e.target.checked?[...custom,n.id]:custom.filter(x=>x!==n.id))}/> {n.name}</label>)}</fieldset>}
-      <p>Targets &middot; {targets?.map(t=>inventory.get(t).name).join(", ") || "None"}</p>
-      <p role="status">{active.length ? "Active "+active.map(i=>inventory.get(i.id).name).join(", ") :
+          onChange={e=>setCustom(e.target.checked?[...custom,n.id]:custom.filter(x=>x!==n.id))}/> {records[n.id]?.name ?? n.name}</label>)}</fieldset>}
+      <p>Targets &middot; {targets?.map(t=>records[t]?.name ?? inventory.get(t).name).join(", ") || "None"}</p>
+      <p role="status">{active.length ? "Active "+active.map(i=>records[i.id]?.name ?? inventory.get(i.id).name).join(", ") :
         targets?.length && targets.every(t=>s.failedDevices.includes(t)) ? "Already failed elsewhere" :
         id==="normal" ? (s.failedDevices.length?"Existing failures preserved":"Normal operation") : "No active failures from this scenario"}</p>
       <small>Apply adds new failures only. Clear resets the selection. Restore All Devices also clears manual failures.</small>
@@ -48,7 +48,7 @@ export default function FailureScenarioPanel({simulation:s,dispatch,select,selec
     </details>
     <details><summary>Failure Impact Analysis &middot; {impact.reachableLinks}/{impact.totalLinks} Core-reachable Links</summary>
       <FailureImpact data={impact} select={select} selected={selected}/></details>
-    <RecoveryStatistics simulation={s} dispatch={dispatch}/>
+    <RecoveryStatistics records={records} simulation={s} dispatch={dispatch}/>
     <FailureEventHistory events={s.history} dispatch={dispatch}/>
   </section>;
 }

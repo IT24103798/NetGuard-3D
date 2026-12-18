@@ -6,12 +6,12 @@ export function initialRecords() {
 }
 
 function record(s,type,ids,action,scenarioId=null,before=s.failedDevices) {
-  const names=ids.map(id=>inventory.get(id)?.name ?? id);
+  const names=ids.map(id=>action.records?.[id]?.name ?? inventory.get(id)?.name ?? id);
   const label=scenarios.find(p=>p.id===scenarioId)?.name;
   const event={
     id:s.sequence+1, timestamp:action.timestamp ?? null, time:s.time, type, scenarioId,
     deviceIds:ids,deviceNames:names,source:"simulation",
-    before:analyze(before).reachableNodes,after:analyze(s.failedDevices).reachableNodes,
+    before:analyze(before,action.records).reachableNodes,after:analyze(s.failedDevices,action.records).reachableNodes,
     description:[type,label,...names].filter(Boolean).join(" - ")
   };
   return {...s,sequence:event.id,history:[...s.history.slice(-99),event]};

@@ -183,7 +183,7 @@ export default function SimulationMarkers({
 
       return Boolean(
 
-        link.available &&
+        link.available && link.demandScale !== 0 &&
 
         source?.deviceAvailable &&
 

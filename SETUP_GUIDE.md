@@ -47,7 +47,13 @@ Open [NetGuard 3D](http://localhost:5173/). Keep both terminals running. Press C
 
 With the backend running, open Virtual University and select a device in the campus inventory or enter the Computing Lab and select an individual PC. Choose **Configure Device** in Device details. Edit the permitted fields and select **Save Configuration**. **Restore Defaults** requires confirmation. The Internet cloud and Computing Lab summary are read-only.
 
-Use localhost or 127.0.0.1 on dashboard port 5173 for writes. If the backend is unavailable, the inventory remains visible with cached or default values. Select **Retry connection** after reconnecting. Saved settings currently affect displayed data only. Simulated failures, availability, reachability and traffic remain independent.
+Use localhost or 127.0.0.1 on dashboard port 5173 for writes. If the backend is unavailable, the inventory remains visible with cached or default values. Select **Retry connection** after reconnecting. Saved administrative disablement stops simulated traffic and survives reset and recovery. Endpoints use their original VLAN and subnet (default /24 when the mask is unset). Switch management settings do not change forwarding. The Computing Lab group shows how many of its 40 PCs can reach the Core. Affected PC totals include both configuration problems and temporary outages.
+
+See [Phase 16 virtual device management](documentation/PHASE_16_VIRTUAL_DEVICE_MANAGEMENT.md) for field permissions, the configuration API, simulation assumptions and verified results.
+
+For a read-only check, select PC-01 and inspect its ID, administrative state and Core reachability. With defaults and no incidents, expect 40 reachable lab PCs and 105 reachable wired PCs on campus. Existing saved changes can alter those counts. Simulation Reset does not remove overrides. Restore Defaults replaces the selected device's saved edits, so use a separate test database for mutation checks.
+
+To verify the scene controls, zoom, select Reset camera, then use Fullscreen and Exit fullscreen. When the browser denies native fullscreen the scene expands inside the page. In an interactive browser, check document.fullscreenElement while expanded to distinguish native mode.
 
 ## Optional tests
 
@@ -57,6 +63,7 @@ Run in a third terminal. Browser checks require Google Chrome, Playwright and bo
 Push-Location backend
 ..\.venv-local\Scripts\python.exe -m pytest -q
 Pop-Location
+node --test frontend/tests/*.test.mjs
 npm.cmd --prefix frontend run lint
 .\.venv-local\Scripts\python.exe -m pip install playwright
 .\.venv-local\Scripts\python.exe documentation/check_navigation.py

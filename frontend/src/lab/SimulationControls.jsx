@@ -432,6 +432,10 @@ export default function SimulationControls({
             </div>
 
             <div className="simulation-stat">
+              <span>Administratively Disabled</span>
+              <strong>{stats.disabledNodes}</strong>
+            </div>
+            <div className="simulation-stat">
               <span>Failed Devices</span>
               <strong className="simulation-failed">
                 {stats.failedNodes}

@@ -5,8 +5,9 @@ import "./DeviceEditor.css";
 export function ConfigurationAction({device, settings}) {
   const fixed = ["internet-01", "com-lab-pcs"].includes(device.id);
   return <div className="cfg-action">
-    <span>Administrative state · {device.enabled === false ? "Disabled" : "Enabled"}</span>
-    <small>Saved settings do not affect the simulation yet.</small>
+    {device.reachablePCs == null && <span>Administrative state · {device.enabled === false ? "Disabled" : "Enabled"}</span>}
+    <strong role="status">{device.reason}</strong>
+    {device.reachablePCs != null && <small>{device.reachablePCs}/{device.device_count} PCs reachable, {device.availablePCs} available</small>}
     {settings.error && <small role="status">{settings.error} Read-only · {settings.records[device.id] ? "cached data" : "topology defaults"}</small>}
     {settings.error ? <button disabled={settings.loading} onClick={settings.retry}>
       {settings.loading ? "Retrying…" : "Retry connection"}
@@ -121,7 +122,7 @@ export function DeviceEditor({settings}) {
           Administrative state · {values.enabled ? "Enabled" : "Disabled"}
         </label>
       </div>
-      <p>Saved network settings do not affect simulated availability or traffic yet.</p>
+      <p>Disabling stops simulated traffic. Endpoints must match their original access VLAN and subnet. Switch management settings do not change forwarding.</p>
       {error && <div role="alert">{error} {blocked && "Read-only cached data. Retry to verify the saved state."}</div>}
       <div role="status">{busy ? busy + "…" : success}</div>
       <footer>

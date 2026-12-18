@@ -19,7 +19,7 @@ export function effectiveNodes(
 
     const available =
 
-      node.status === "online" &&
+      node.status === "online" && node.enabled !== false &&
 
       !failed.has(node.id);
 
@@ -64,7 +64,8 @@ export function effectiveLinks(nodes, links) {
 
       source?.deviceAvailable &&
 
-      target?.deviceAvailable
+      target?.deviceAvailable &&
+      !source.mismatch && !target.mismatch
 
     );
 
@@ -247,6 +248,14 @@ export function getSimulationStats(topology) {
     availableNodes: nodes.filter(
       node => node.deviceAvailable
     ).length,
+
+    disabledNodes: nodes.filter(node => node.enabled === false).length,
+    unavailableNodes: nodes.filter(node => !node.deviceAvailable).length,
+    affectedPCs: nodes.reduce((sum, node) => {
+      if (node.type !== "Workstation") return sum;
+      const count = node.device_count ?? 1;
+      return sum + count - (node.reachablePCs ?? (node.networkReachable ? count : 0));
+    }, 0),
 
     failedNodes: nodes.filter(
       node => node.simulatedFailure

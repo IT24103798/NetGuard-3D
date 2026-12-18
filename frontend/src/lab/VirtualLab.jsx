@@ -1,6 +1,6 @@
 import FailureScenarioPanel from "./FailureScenarioPanel";
 import { ConfigurationAction } from "./DeviceEditor";
-import { displayDevices } from "../services/configurationApi.mjs";
+import { campusGraph } from "./configuredTopology.mjs";
 import { SceneFrame } from "./SceneTools";
 import { zones } from "./zones";
 
@@ -19,7 +19,6 @@ import "./VirtualLab.css";
 import SimulationControls from "./SimulationControls";
 
 import {
-  buildSimulationTopology,
   getSimulationStats
 } from "./simulationTopology.mjs";
 
@@ -146,22 +145,10 @@ function handleLinkSelect(linkId) {
 
   // Calculate current virtual campus connectivity
 
-const simulatedTopology = useMemo(() => {
-
-  return buildSimulationTopology(
-
-    topology.nodes,
-
-    topology.links,
-
-    simulation.failedDevices,
-
-    "core-switch"
-
-  );
-
-}, [topology, simulation.failedDevices]);
-
+const simulatedTopology = useMemo(
+  () => campusGraph(topology, simulation.failedDevices, settings.records),
+  [topology, simulation.failedDevices, settings.records]
+);
 
 // Calculate current simulation statistics
 
@@ -215,8 +202,7 @@ const selectedLink = trafficSnapshot.find(
 );
 
   // Get selected device information
-  const displayed = useMemo(() => displayDevices(simulatedTopology.nodes, settings.records),
-    [simulatedTopology.nodes, settings.records]);
+  const displayed = simulatedTopology.nodes;
   const selectedDevice = displayed.find(
   (node) => node.id === selectedId
 );
@@ -298,7 +284,7 @@ const filteredDevices = displayed.filter(device => {
   devices={simulatedTopology.nodes}
   stats={simulationStats}
 />
-<FailureScenarioPanel simulation={simulation} dispatch={dispatchSimulation} selected={selectedId}
+<FailureScenarioPanel records={settings.records} simulation={simulation} dispatch={dispatchSimulation} selected={selectedId}
   select={id=>{
     setSelectedLinkId(null);
     show("All",true,id,true);
@@ -336,6 +322,9 @@ const filteredDevices = displayed.filter(device => {
   ["Unavailable Links", simulationStats.inactiveLinks],
 
   ["Total PCs", stats?.total_pcs],
+  ["Affected PCs", simulationStats.affectedPCs],
+  ["Reachable PCs", stats?.total_pcs - simulationStats.affectedPCs],
+  ["Disabled Nodes", simulationStats.disabledNodes],
 
   ["Servers", stats?.total_servers],
 
@@ -410,7 +399,7 @@ const filteredDevices = displayed.filter(device => {
 </select>
 
 <small className="lab-result-count">
-  {filteredDevices.length} nodes found
+  {filteredDevices.length} {filteredDevices.length === 1 ? "node" : "nodes"} found
 </small>
 
 
@@ -435,7 +424,7 @@ const filteredDevices = displayed.filter(device => {
                   <strong>{device.name}</strong>
 
                   <small>
-                    {device.ip || "Virtual WAN"}
+                    {device.ip || "Virtual WAN"}{device.reason !== "Online" && " / " + device.reason}
                   </small>
 
                 </button>
@@ -584,7 +573,7 @@ const filteredDevices = displayed.filter(device => {
   }}
 >
   {selectedDevice.deviceAvailable
-    ? "AVAILABLE"
+    ? selectedDevice.partial ? "PARTIAL" : "AVAILABLE"
     : "UNAVAILABLE"}
 </strong>
 

@@ -274,7 +274,7 @@ const isReachable =
 const isFailed = !isAvailable;
 
 const isDisconnected =
-  isAvailable && !isReachable;
+  isAvailable && (!isReachable || device.partial);
 
 
 // Determine device model color
@@ -305,16 +305,9 @@ const statusColor = isFailed
 
 // Human-readable network status
 
-const statusText = isFailed
-
-  ? "UNAVAILABLE"
-
-  : isDisconnected
-
-    ? "DISCONNECTED"
-
-    : "REACHABLE";
-
+const statusText = device.partial
+  ? "PARTIAL " + device.reachablePCs + "/" + device.device_count
+  : device.reason ?? (isAvailable ? "Online" : "Unavailable");
 
   // Shorten faculty device names for the 3D scene
 const shortName = device.name
@@ -473,6 +466,8 @@ const shortName = device.name
   <small>
 
     {device.ip || "Virtual WAN"}
+    {device.vlan != null && " / VLAN " + device.vlan}
+    {device.subnet_mask && <span> / {device.subnet_mask}</span>}
 
   </small>
 

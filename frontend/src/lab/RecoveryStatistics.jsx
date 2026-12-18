@@ -4,10 +4,10 @@ import { inventory,durations } from "./failureScenarios.mjs";
 
 const seconds=value=>value==null?"N/A":value.toFixed(2)+" s";
 
-function RecoveryRow({item,time,dispatch,running}) {
+function RecoveryRow({item,time,dispatch,running,records}) {
   const [duration,setDuration]=useState(10);
   const send=type=>dispatch({type,deviceId:item.id,duration});
-  const name=inventory.get(item.id).name;
+  const name=records[item.id]?.name ?? inventory.get(item.id).name;
   return <div className="fr-row">
     <b>{name}</b>
     {item.due==null ? <>
@@ -23,7 +23,7 @@ function RecoveryRow({item,time,dispatch,running}) {
   </div>;
 }
 
-export default function RecoveryStatistics({simulation:s,dispatch}) {
+export default function RecoveryStatistics({simulation:s,dispatch,records}) {
   const r=recoveryStats(s);
   const metrics=[
     ["Failure events",r.events],["Currently failed",r.failed],["Distinct devices recovered",r.recovered],
@@ -34,7 +34,7 @@ export default function RecoveryStatistics({simulation:s,dispatch}) {
   return <>
     <details><summary>Recovery Management &middot; {r.pending} pending</summary>
       {!s.open.length && <p>No devices awaiting recovery.</p>}
-      {s.open.map(i=><RecoveryRow key={i.id} item={i} time={s.time} running={s.running} dispatch={dispatch}/>)}
+      {s.open.map(i=><RecoveryRow records={records} key={i.id} item={i} time={s.time} running={s.running} dispatch={dispatch}/>)}
     </details>
     <details><summary>Recovery Statistics &middot; Simulated Recovery Time</summary>
       <p>Since reset, measured from device failure to restoration. Cancelling a schedule leaves the incident open.</p>
