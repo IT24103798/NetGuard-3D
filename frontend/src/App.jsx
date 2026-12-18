@@ -1,4 +1,6 @@
 import Interfaces from "./components/Interfaces";
+import { useConfigurations } from "./lab/useConfigurations";
+import { DeviceEditor } from "./lab/DeviceEditor";
 import DashboardShell from "./components/DashboardShell";
 import ComputerLab from "./lab/ComputerLab";
 import VirtualLab from "./lab/VirtualLab.jsx";
@@ -412,6 +414,7 @@ function App() {
   }
 
   const virtual = mode === "lab" || mode === "computers";
+  const settings = useConfigurations(virtual);
   useEffect(() => {
     if (!virtual || !simulation.running) return;
     let previous = performance.now();
@@ -439,6 +442,7 @@ function App() {
 
  
 return (
+  <>
   <DashboardShell mode={mode} navigate={navigate}>
 
     {mode === "real" && (
@@ -447,6 +451,7 @@ return (
 
     {mode === "lab" && (
       <VirtualLab
+        settings={settings}
         params={url.searchParams}
         navigate={navigate}
         cameras={cameras}
@@ -457,6 +462,7 @@ return (
 
     {mode === "computers" && (
       <ComputerLab
+        settings={settings}
         params={url.searchParams}
         navigate={navigate}
         cameras={cameras}
@@ -466,6 +472,8 @@ return (
     )}
 
   </DashboardShell>
+  {settings.device && <DeviceEditor settings={settings} />}
+  </>
 );
 
 }

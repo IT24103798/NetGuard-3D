@@ -282,3 +282,30 @@ Errors use the FastAPI detail field. Expect 403 for disallowed writes, 404 for u
 ## Limitations and preparation for Phase 16.4
 
 No frontend editor, browser integration, reducer or connectivity changes. The API reads the full small inventory for validation. Invalid saved rows require manual review. SQLite lock timeouts return a controlled storage error. Future client work should use editable_fields, distinguish omission from null, handle 409 and unavailable storage without claiming a save, and retain offline topology defaults. Phase 16.4 awaits approval.
+
+# Phase 16.4 - Essential virtual device management UI
+
+## Implementation and usage
+
+- Added frontend/src/services/configurationApi.mjs for the existing VITE_API_BASE_URL convention, a five-second timeout, structured HTTP error handling, per-device write protection, field differences and presentation-only node copies.
+- Added frontend/src/lab/useConfigurations.js, DeviceEditor.jsx and DeviceEditor.css. Modified frontend/src/App.jsx to share one inventory and modal across virtual views. Modified frontend/src/lab/VirtualLab.jsx and ComputerLab.jsx for inventory search, labels and details including the fullscreen room inspector. Added frontend/tests/configurationApi.test.mjs. Updated SETUP_GUIDE.md and this progress document. No backend, API contract, simulation or navigation changes.
+- Select a campus device or any individual PC and choose Configure Device. GET /api/virtual/configurations supplies the inventory. GET /api/virtual/configurations/{device_id} supplies the current configuration and editable_fields. The simulation label and stable ID are read-only. The cloud and Computing summary remain read-only. Staff and Engineering groups remain aggregated.
+- Save Configuration sends PATCH with changed permitted values only. Clearing the optional campus mask sends null. Required PC masks remain required. Restore Defaults confirms before POST to the device reset path. A successful response updates that ID and closing reloads the inventory. Cancel or Escape checks unsaved edits. A native modal blocks background selection, stays mounted across in-app navigation and warns before leaving with pending edits.
+- HTTP 409 and 422 allow correction. Access, unknown device, storage and connection failures display feedback and block writes until retry. Cached records or topology defaults support offline inspection. Simulated failures and derived availability remain independent of the saved administrative state.
+
+## Checks performed
+
+| Separate check | Result |
+|---|---|
+| Backend .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider | 107 passed in 2.85 s. Existing Starlette TestClient httpx deprecation warning. |
+| node --test frontend/tests/*.test.mjs | 66 passed, 0 failed, skipped or cancelled. 13 new cases including the 40 individual PC identities, requests, errors, patch permissions, timeout and duplicate submission prevention. |
+| npm.cmd --prefix frontend run lint | Final Oxlint run reported zero errors and warnings. |
+| npm.cmd --prefix frontend run build -- --configLoader native --outDir (temporary directory) | Vite 8.4.1 built 1,210 modules in 584 ms. JS 1,811.21 kB, 493.23 kB gzip. External output directory notice and existing chunk warning above 500 kB. |
+
+173 automated tests passed, 0 failed. Headless Edge used an isolated production build on 127.0.0.1:5173 and a temporary backend on 127.0.0.1:18763 with monitoring lifespan disabled and a temporary checks.db. Verified room canvas and 41 inventory entries, PC-01 rename and administrative disable, refresh, backend shutdown and offline retry, persistence after backend process restart, only one disabled device, duplicate PC-02 IP error, declining discard, confirmed reset and original name after refresh. Also opened the logical campus Core Switch editor and verified the read-only Computing aggregate.
+
+The existing development backend was already listening when inspected. The live database hash changed during the session. Its last write time matched the latest monitoring sample to the second. Read-only inspection found 1,178 samples and zero virtual overrides. No test edited the live database or stopped the existing services.
+
+## Limitations and Phase 16.5 preparation
+
+No manual cross-browser, mobile, assistive technology or fullscreen visual certification. Browser persistence was exercised on one isolated PC. The editor does not poll for other clients' edits. Saved settings do not affect connectivity, traffic, failure history or simulation statistics. Future integration should derive availability independently of temporary failure and compute child impact once while preserving 28 campus nodes, 27 links and 105 wired PCs. Phase 16.5 has not started.
