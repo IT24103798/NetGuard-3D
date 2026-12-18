@@ -1,10 +1,12 @@
+import NetworkAnalytics from "./analytics/NetworkAnalytics";
+import { useAnalyticsHistory } from "./analytics/useAnalyticsHistory";
 import Interfaces from "./components/Interfaces";
 import { useConfigurations } from "./lab/useConfigurations";
 import { DeviceEditor } from "./lab/DeviceEditor";
 import DashboardShell from "./components/DashboardShell";
 import ComputerLab from "./lab/ComputerLab";
 import VirtualLab from "./lab/VirtualLab.jsx";
-import { useState, useEffect, useReducer} from "react";
+import { useState, useEffect} from "react";
 import "./App.css";
 import Network3D from "./Network3D";
 import NetworkCharts from "./components/NetworkCharts";
@@ -16,10 +18,7 @@ import {
   getHistory
 } from "./services/api";
 
-import {
-  initialSimulation,
-  simulationReducer
-} from "./lab/simulation.mjs";
+import { buildAnalyticsSnapshot } from "./analytics/metrics.mjs";
 
 
 function MonitoringDashboard() {
@@ -399,32 +398,25 @@ function App() {
   const mode = url.searchParams.get("mode");
   const [cameras] = useState(() => new Map());
 
-  const [simulation, reduceSimulation] = useReducer(
-  simulationReducer,
-  undefined,
-  () => initialSimulation(
-    window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
-  )
-);
+  const [{simulation, history}, reduceSimulation] = useAnalyticsHistory();
 
   function dispatchSimulation(action) {
     reduceSimulation({...action, records:settings.records, timestamp: Date.now()});
   }
 
-  const virtual = mode === "lab" || mode === "computers";
+  const virtual = mode === "lab" || mode === "computers" || mode === "analytics";
   const settings = useConfigurations(virtual);
+
   useEffect(() => {
     if (!virtual || !simulation.running) return;
     let previous = performance.now();
     const interval = setInterval(() => {
       const now = performance.now();
-      reduceSimulation({type:"tick", records:settings.records, delta:(now-previous)/1000, timestamp:Date.now()});
+      reduceSimulation({type:"tick", loading:settings.loading, records:settings.records, delta:(now-previous)/1000, timestamp:Date.now()});
       previous = now;
     }, 250);
     return () => clearInterval(interval);
-  }, [virtual, simulation.running, simulation.epoch, settings.records]);
+  }, [virtual, simulation.running, simulation.epoch, settings.records, settings.loading, reduceSimulation]);
 
   useEffect(() => {
     const sync = () => setUrl(new URL(window.location.href));
@@ -453,6 +445,9 @@ return (
       Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
       <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>
     </div>}
+    {mode === "analytics" && (
+      <NetworkAnalytics records={settings.records} snapshot={buildAnalyticsSnapshot(simulation, settings.records)} history={history} simulation={simulation} dispatch={dispatchSimulation} />
+    )}
     {mode === "lab" && (
       <VirtualLab
         settings={settings}
