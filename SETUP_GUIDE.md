@@ -71,3 +71,8 @@ npm.cmd --prefix frontend run lint
 ```
 
 See [Phase 14](documentation/phase-14.md) and [hybrid setup](documentation/hybrid.md) for the data model and campus snapshot workflow.
+
+
+### Network Analytics
+
+Choose **Network Analytics** in the sidebar or open `?mode=analytics`. The simulation shares time, speed, workload and failures with Virtual University and Computing Lab. Start or resume to collect up to 300 samples at two simulated seconds per interval. Pause holds history. Reset clears the simulation and its charts. Refresh starts a new session. Saved device settings are preserved. If the backend is unavailable, the banner identifies cached settings or topology defaults. N/A indicates an unavailable measurement.

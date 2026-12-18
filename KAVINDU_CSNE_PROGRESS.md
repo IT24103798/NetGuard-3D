@@ -372,3 +372,180 @@ See [Phase 16 virtual device management](documentation/PHASE_16_VIRTUAL_DEVICE_M
 Kavindu manually verified native fullscreen in both the campus and Computing Lab views, camera rotation, zoom, fullscreen exit and navigation. All checks passed. This manual sign-off is separate from the automated results and the headless Edge fallback check.
 
 The publication rerun passed all 107 backend and 83 frontend tests, with zero failures. Oxlint reported no diagnostics. Vite built 1,211 modules in 956 ms. The existing bundle warning remains for Phase 21. Phase 17 has not started.
+
+# Phase 17.1 - Network Analytics inspection and plan (18 December 2026)
+
+**Decision:** use the existing virtual graph, traffic snapshot and simulation clock. Add a read-only Network Analytics view in DashboardShell in a later phase. Keep a small in-memory history for the current run. No new persistence, backend route, polling clock, dependency or chart library is needed. This entry is the only project change in 17.1. Everything below labeled proposed is future work.
+
+## Verified baseline and scope
+
+Reviewed the Phase 16 progress and manual acceptance, SETUP_GUIDE.md, documentation/api-contract.md and documentation/PHASE_16_VIRTUAL_DEVICE_MANAGEMENT.md against the development sources. The last Phase 16 entry describes status at that earlier sign-off.
+
+| Separate command | Phase 17.1 result |
+|---|---|
+| From backend, .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider | 107 passed in 3.03 s. Existing Starlette TestClient httpx deprecation warning. |
+| node --test frontend/tests/*.test.mjs | 83 passed in 240.55 ms, 0 failed, skipped or cancelled. |
+| npm.cmd --prefix frontend run lint | Oxlint succeeded, 0 reported warnings or errors. |
+| npm.cmd --prefix frontend run build -- --configLoader native --outDir "$env:TEMP\netguard-171-$([guid]::NewGuid())" | Vite 8.4.1 built 1,211 modules in 697 ms. JS 1,814.93 kB (494.57 kB gzip). Temporary output directory notice and existing chunk warning above 500 kB. Keep bundle work for Phase 21. |
+
+190 unique automated tests passed, 0 failed. Existing isolated test fixtures ran without starting a live monitoring service. No new browser checks or analytics UI were part of this inspection.
+
+Read-only probes of campus.json, combineTopology, resolve_configs and editable_fields verified 28 campus nodes / 27 links, 67 combined nodes / 66 links, 68 configuration IDs and all 40 individually editable IDs com-lab-pcs-01 through com-lab-pcs-40. Computing has 40 lab + 20 staff and Engineering has 30 lab + 15 staff, totaling 105 wired PCs. Wireless groups and the five Server Room servers are outside that denominator.
+
+## Existing architecture and reuse
+
+- frontend/src/App.jsx owns URL navigation, useConfigurations, simulationReducer and the 250 ms interval. Only lab and computers currently tick when running. Tick actions include effective records, elapsed performance.now() delta and wall time. lab/simulation.mjs supports start, pause, resume, reset, 0.5/1/2/3/5x speed, normal/high workload and marker visibility. Reduced motion can start paused. Marker animation time and marker counts must never drive analytics.
+- Under frontend/src, services/labApi.js clones offline campus data and combines the room without its duplicate switch or summary. lab/configuredTopology.mjs applies effective records and temporary failures via configuredGraph, checks endpoint VLAN, original subnet and mask (/24 fallback), then campusGraph summarizes reachable children and scales branch demand by reachable endpoint weight. Switch management settings do not define transit segments.
+- lab/simulationTopology.mjs derives local availability (originally online, administratively enabled, no simulated failure), compatible links and breadth-first reachability from core-switch. A locally available link can still be isolated. getSimulationStats.activeLinks means available links. getTrafficStatistics.activeLinks additionally requires Core reachability. Show both labels precisely. A mismatch can mark an access link failed in the traffic field without a simulated device failure. Use the device reason.
+- lab/VirtualLab.jsx currently owns the memoized campusGraph, buildTrafficSnapshot and getTrafficStatistics calls and renders TrafficStatistics.jsx and LinkInspector.jsx. ComputerLab.jsx uses configuredGraph on the combined inventory and preserves room coordinates. Reuse those selectors. Do not generate a second independent 66-link traffic series for the room.
+- lab/failureAnalysis.mjs provides analyze and non-mutating preview with zone and wired PC impact. lab/failureHistory.mjs holds the last 100 events, pending deadlines, completed incident durations and recoveryStats. Tick advances by delta times speed and processes crossed deadlines in order. Reset increments epoch, pauses, clears run counters and retains event history. Clearing the event list is separate. Use events for context, never as periodic performance samples. Preview must not enter history.
+- components/DashboardShell.jsx maps query modes to sections and maps computers to lab. The overview uses sections.slice(1,3) and the brand icon uses sections[3]. Preserve their behavior. components/NetworkCharts.jsx already says Network Analytics for real monitoring and uses Recharts (^3.11.3 in frontend/package.json). Reuse ResponsiveContainer, line/bar patterns, axes, legend, tooltip and existing colors. Keep its real measurements and live/stale semantics separate.
+- backend/main.py registers lab and configuration routers. backend/database.py initializes monitoring_samples, device_measurements and virtual_device_configs. /api/network/stats and /api/network/history serve real monitoring. /api/lab provides topology data. /api/virtual/configurations provides current effective settings and per-device edits/reset. Overrides are not a time series. No change to these endpoints, dashboard origins, retention or SQLite is proposed.
+
+## Proposed measurement contract
+
+Consume the complete, ordered campus snapshot once per sampling instant. Filter after computing it because linkIndex changes demand. Use source and target IDs as the stable link key. Preserve raw numeric values through aggregation and format only for display, respecting the existing engine's two-decimal outputs.
+
+**Counting boundary.** For campus demand and delivered throughput cards and trends, select the 11 logical links whose target is a Workstation, Laptop or Server. Assign each to the target zone exactly once. This excludes backbone, distribution, AP uplinks and perimeter hops. Include wireless endpoint traffic but exclude it from wired PC counts. Keep the full 27-link table for diagnostics. A sum across every link represents link load and can include multiple hops. Even the 11-link sum is a modeled access-link total, not deduplicated end-to-end flows. The simulator generates independent link loads and has no packet or flow identities.
+
+Observed using only existing functions at normal workload, elapsed 0 s and default configuration
+
+| Scope | Active links | Active capacity Mbps | Throughput Mbps | Capacity-weighted load | Mean link latency ms |
+|---|---:|---:|---:|---:|---:|
+| All logical links | 27 | 60,200 | 18,297.43 | 30.39% | 2.71 |
+| Computing endpoints | 3 | 2,300 | 608.26 | 26.45% | 2.32 |
+| Engineering endpoints | 3 | 2,300 | 825.42 | 35.89% | 2.88 |
+| Server Room endpoints | 5 | 5,000 | 1,346.47 | 26.93% | 2.54 |
+| All endpoints | 11 | 9,600 | 2,780.15 | 28.96% | 2.57 |
+
+Default loss was 0% and no links were congested. With Core failed the existing snapshot had 4 unavailable links, 23 disconnected links, 0 active links, 0 Mbps throughput and null mean latency, loss and utilization. Use these as reference fixtures, not hard-coded UI data.
+
+### Formulas, units and missing data
+
+Reuse lab/trafficSimulation.mjs. The following describes existing calculations unless a reporting rule is explicitly proposed.
+
+- Capacity C in Mbps from getLinkCapacity is positive. Current campus has four Core links at 10,000, four AP-adjacent links at 300 and nineteen other links at 1,000 including server, access, distribution and Internet. Capacity is modeled per link.
+- generateTrafficDemand uses v = (sin(0.8t + 1.7i) + 1)/2 for simulated seconds t and original link index i. Base load is min + (max - min) times v, 15-45% normal or 65-98% high. buildTrafficSnapshot applies demandScale s in [0,1] (default 1). Offered D = C times load times s in Mbps on reachable links, otherwise 0. This is offered load after reachability gating. There is no counterfactual blocked demand.
+- calculateBandwidth returns delivered T = min(D,C), 0 <= T <= C, remaining C - T and excess E = max(0,D - C), all Mbps. D must be finite and nonnegative. Force zero delivery on unavailable or disconnected paths. Utilization U = 100T/C, bounded 0-100%. Report capacity-weighted utilization as 100 sum(T)/sum(C) on active links in scope. The arithmetic mean is separate. Exclude invalid measurements and return null for an empty denominator.
+- calculateLinkQuality uses latency L = 2 + 50(U/100)^4 ms (2-52 ms with default base). It is a synthetic link delay, not a ping or path RTT. Use the mean of finite active link delays within the selected endpoint scope and show the sample count.
+- Overload loss O = 100E/D for D > 0 else 0. Congestion loss G = 5 max(0,U - 85)/15. Predicted loss P = min(100, O + (100 - O)G/100), 0-100%. T is the existing capacity-limited delivery metric. Do not subtract P again. Current workloads stay below capacity, so test overload with synthetic helper inputs. For the loss chart use the mean finite P over active positive-demand links, labeled mean simulated link loss. No packet-weighting claim.
+- Count active links with trafficStatus congested, 0-27 campus-wide. Thresholds are below 60% normal, 60% to below 85% moderate, 85% and above congested. At exactly 85% the congestion loss term is still zero. Use the engine's classification before display rounding.
+- Online idle means valid zero demand, throughput and utilization. Base latency remains modeled. For idle loss show N/A when no traffic was offered. For locally unavailable and upstream-disconnected links show distinct reasons, zero delivered Mbps and gaps for quality and utilization. The quality helper can return 100% on an unreachable link with explicit positive demand, while the standard snapshot gates demand to zero. Never create loss from an outage alone. A missing snapshot is unknown, not a zero-load sample. Use null and blank CSV fields, no connected chart lines across gaps.
+- Wired impact is getSimulationStats(campusGraph).affectedPCs, 0-105. Reachable = 105 minus affected, with total from the snapshot. Use zone counts from analyze. Computing denominator 60, Engineering 45, Server Room N/A for wired PCs and 5 servers for availability. Count the summary's reachablePCs once. Never add the room children a second time. Distinguish partial groups, unique affected PCs and logical nodes. Failed and disabled counts can overlap.
+- Individual activity is a current connectivity reason plus attributed access demand and throughput. For the Computing group divide the single parent link D and T evenly among its r reachable PCs when r > 0. Others receive zero. Never divide by zero or include these shares in campus totals again. Label equal shares as estimates. Round at presentation. A server shows its own access link. Other PC and laptop groups stay grouped. Infrastructure displays attached link states and highest utilization with a link reference, not invented device traffic. Keep parent-link quality labeled as shared. No marker counts become packets or measurements.
+
+## Proposed page and history
+
+Add ?mode=analytics within DashboardShell and include analytics in App's virtual flag for configuration loading and ticking. Preserve overview, real, lab, computers, security, deep links and back/forward navigation. Use an explicit Simulation label, elapsed seconds, speed, workload, running state and configuration freshness (saved, cached or defaults). Reuse controls or the existing dispatch actions. Never mount a second 3D scene, real chart data feed or timer.
+
+1. Top cards show endpoint offered and delivered Mbps, weighted utilization, mean link delay and loss, congested logical links out of 27 and reachable/affected wired PCs out of 105. Label different denominators. Keep current values live while filters only narrow clearly marked sections.
+2. Responsive Recharts panels show delivered versus offered throughput, mean latency, weighted utilization and mean loss over simulation time. Use explicit units, zero-based percent scales, accessible numeric summaries, gaps for missing data and a waiting state. Distinguish all-links figures from endpoint trends.
+3. Compare Computing, Engineering and Server Room with endpoint throughput bars, utilization, active/total links and relevant reachability counts. Keep Core transit in the diagnostic table. Search names, IDs or displayed virtual IPs. Filter zone, device type, state and congestion. Key selections by ID through renames.
+4. Show all logical links with endpoints, capacity, demand, throughput, utilization, latency, loss, status and reason. Reuse LinkInspector for details. Offer a current device view for the 67 combined devices and link to the original campus or room selection. The group stays a summary. Use text as well as color and support keyboard navigation and narrow screens.
+5. Two explicit exports are sufficient: retained network/zone trends and current filtered link/device rows. Use a local Blob and release its URL. Include simulation source, scope, epoch, elapsed seconds, UTC capture time, workload, speed, configuration freshness, IDs, reasons and unit-bearing column names. Use UTF-8, stable column order, decimal numbers, CRLF, escaped quotes and quoted text. Protect spreadsheet formula-like text, preserve zero, leave null blank and disable empty exports. Export no monitoring records or configuration secrets.
+
+**History policy.** Keep one bounded buffer owned by App above page mounts. Store only campus and three zone summaries plus metadata every 2 simulated seconds, at most 300 samples (about 10 simulated minutes). Link and device details are current only. No SQLite history table, browser storage or new API. Reconsider persistence only if a later requirement calls for cross-session comparison.
+
+- Derive the live snapshot from simulation.time, workload, failedDevices and effective records. Memoize graph work separately from time. Sample after a committed running tick and after due recoveries. Start at the first crossed 2 s boundary with usable settings or explicitly labeled fallback. Suppress the initial loading placeholder.
+- Key by (epoch, floor(time/2)). Accept only increasing buckets within an epoch, including under React StrictMode. Use actual elapsed time and new Date().toISOString() at capture. At 5x the nominal wall interval is 0.4 s, at 0.5x it is 4 s. Wall time is not simulation time. On a long delayed tick store the latest observed state once, mark skipped buckets as a gap and never backfill invented measurements.
+- Pause, marker visibility changes and preview do not append samples. Resume continues the clock without catch-up. Actual edits update cards immediately, including while paused. History changes only on the next eligible tick. Keep samples across lab, room and analytics navigation. Leaving virtual modes freezes sampling as the existing timer stops. Reset clears the performance buffer and bucket cursor on epoch change even when paused. Preserve saved settings and existing failure history semantics. Browser refresh starts a new run and reloads saved settings. Label this in the UI and export before refresh.
+
+## Proposed delivery and gates
+
+Paths below are suggestions relative to frontend/src unless prefixed by frontend/tests. No files in this roadmap were created in 17.1.
+
+| Stage | Proposed work and dependencies | Verification and main risk |
+|---|---|---|
+| 17.2 Performance metrics | analytics/metrics.mjs and frontend/tests/analyticsMetrics.test.mjs. Compose campusGraph, buildTrafficSnapshot, getTrafficStatistics and getSimulationStats. Return scoped summaries from the full ordered snapshot. | Verify 11 versus 27 links, reference totals, 0/60/85/100% boundaries, overload, zero demand, nulls, complete Core outage and 105-PC cap. Risk of changing deterministic demand by sorting first or counting multiple hops. |
+| 17.3 Page and history charts | App.jsx, components/DashboardShell.jsx, analytics/NetworkAnalytics.jsx, AnalyticsCharts.jsx, Analytics.css, history.mjs and useAnalyticsHistory.js. Use 17.2, existing Recharts and the shared clock. Implement the basic bounded sampler now so charts use genuine observations. | frontend/tests/analyticsHistory.test.mjs and browser checks for empty data, responsive axes, route changes, reduced motion, paused/resumed sampling and one clock. Protect section indexes, Overview and the real charts. |
+| 17.4 Device and faculty analysis | analytics/breakdowns.mjs, DeviceActivity.jsx, FacultyComparison.jsx and LinkTable.jsx. Reuse configuredGraph, combineTopology, zone impact, LinkInspector and existing device deep links. | frontend/tests/analyticsBreakdowns.test.mjs. Check equal-share sums for 40, 39, 1 and 0 reachable PCs, group omissions, 60/45/5 denominators, VLAN mismatch, disabled switch, overlapping failures, rename/search and filtering. Risk of false per-device precision. |
+| 17.5 History and CSV | Harden analytics/history.mjs and useAnalyticsHistory.js. Add analytics/exportCsv.mjs and ExportControls.jsx using browser APIs. | Extend history tests and frontend/tests/analyticsCsv.test.mjs for 301st sample, clock jumps, epoch reset, navigation, duplicate renders, UTC, blank vs zero, commas, quotes, Unicode, formula-like names and filtered rows. Bound memory and avoid stale exports. |
+| 17.6 Regression and documentation | Extend frontend/tests and document operation in documentation/PHASE_17_NETWORK_ANALYTICS.md, SETUP_GUIDE.md and KAVINDU_CSNE_PROGRESS.md. | Rerun full backend and frontend suites, lint, production build and isolated browser checks. Compare charts, tables and exported values at the same simulated timestamp. Verify offline retry, recovery, reset, no real-data mixing, fullscreen, dashboard navigation, accessibility, bundle impact and long-session memory. |
+
+Approval gate: Phase 17.1 inspection and planning ends here. Phase 17.2 has not started.
+
+
+## Phase 17.2 - Network Performance Metrics Engine (completed)
+
+Created `frontend/src/analytics/metrics.mjs` and `frontend/tests/analyticsMetrics.test.mjs`. Updated this progress log. No existing application code changed.
+
+### Current simulation snapshot
+
+- `buildAnalyticsSnapshot(simulation, records = {})` uses the effective configuration map and failed device IDs with configuredTopology.mjs campusGraph. It generates the full trafficSimulation.mjs buildTrafficSnapshot once in campus order at the supplied workload and elapsed time. Filtering earlier would change index-dependent demand.
+- `summarizeAnalytics(topology, traffic, simulation = {})` accepts that logical graph and its matching snapshot directly. Join keys are directed source and target IDs. Expanded room inputs are rejected to avoid double counting. The caller must supply measurements from the same simulation step.
+- The result carries source "simulation", epoch, elapsedSeconds, workload, endpoint, diagnostics, availability and links. Each ordered link has source, target, zone, endpoint flag, available, reachable, state, reason, capacityMbps, demandMbps, throughputMbps, utilizationPercent, latencyMs, packetLossPercent and trafficStatus.
+- Endpoint selection follows links to Workstation, Laptop and Server targets, independent of display names. Computing contributes three links, Engineering three and Server Room five. These are modeled endpoint-link totals. Adding backbone throughput would count transit traffic again.
+- Both scopes report total, connected, disconnected, active (positive demand), idle, unavailable (local) and isolated (available but unreachable) link counts. Disconnected includes unavailable and isolated. Designed capacity includes every link in scope. Active capacity includes connected links, including idle links. Endpoint weighted utilization divides their combined throughput by their combined capacity and multiplies by 100.
+- Existing getLinkCapacity and getTrafficStatistics supply capacity and statistics. The traffic engine scales demand by reachability, caps delivery at capacity and models link latency as 2 + 50 × (utilizationPercent / 100)^4 ms. Its congestion and excess-demand loss estimate is reported separately without another deduction. Normal is below 60%, moderate starts at 60% and congested starts at 85%.
+- Diagnostics cover 27 links, including congestion count, maximum utilization and the top five measured source>target keys in descending utilization with campus order breaking ties. No all-link throughput total is exposed.
+- Availability uses simulationTopology.mjs getSimulationStats and the campus summary of individual lab PCs. wiredPCs, computingPCs, engineeringPCs and labPCs expose total, reachable and affected. The 40 lab PCs belong to Computing's 60 within 105 wired PCs. Engineering contributes 45. Servers have total and reachable counts.
+
+### Missing measurements and availability
+
+Administrative disable, simulated failure, configuration mismatch and upstream disconnection use effective graph reasons. Disconnected samples have zero throughput and null utilization, latency and loss. Online idle samples retain zero utilization and base latency with null loss. Missing rows retain topology facts with null measurements. Incomplete scope totals requiring full traffic coverage are null and incomplete rankings are empty. Each simulated endpoint-link quality average uses only finite valid observations, preserving measured zero. The complete flag tracks link traffic coverage, independent of optional quality measurements.
+
+### Generated snapshots at epoch 0 and elapsedSeconds 0
+
+| Workload | Endpoint demand Mbps | Delivered Mbps | Weighted utilization | Mean simulated latency ms | Mean loss | Congested links of 27 | Peak utilization |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| normal | 2780.15 | 2780.15 | 28.96% | 2.57 | 0% | 0 | 45% |
+| high | 7714.14 | 7714.14 | 80.36% | 23.92 | 0.88% | 12 | 98% |
+
+Both runs have 9,600 Mbps endpoint capacity and 60,200 Mbps diagnostic capacity with 105 reachable wired PCs and five reachable servers. Disabling com-lab-pcs-01 reduces normal lab demand from 353.86 to 345.01 Mbps and leaves 104 wired PCs reachable. Core failure leaves four unavailable and 23 isolated links, zero delivery and no measurable utilization.
+
+### Verification and limitations
+
+Before edits, 107 backend and 83 frontend tests passed (190). All 29 new Node tests passed independently. Final pytest run passed 107 with one Starlette TestClient httpx deprecation warning. Full Node suite passed 112 with zero skipped or cancelled. Combined result was 219 passed and zero failed. Frontend oxlint exited successfully with no diagnostics. Vite production build passed in 1.18 s using the native config loader and a fresh temporary output directory. Vite reported the external directory and a minified chunk above 500 kB.
+
+The engine assumes the current directed logical topology and unique directed pairs. Measurements describe simulated links without packet tracing or exact end-to-end attribution. Overload coverage uses synthetic demand. Node tests exercise this standalone module directly. The application build has no dashboard consumer yet. No history, timers, persistence, API, real monitoring integration or individual attribution was added.
+
+
+## Phase 17.3 - Network Analytics Dashboard and History Charts (completed)
+
+- Added frontend/src/analytics/NetworkAnalytics.jsx, AnalyticsCharts.jsx, Analytics.css, history.mjs and useAnalyticsHistory.js plus frontend/tests/analyticsHistory.test.mjs.
+- Updated frontend/src/App.jsx, frontend/src/components/DashboardShell.jsx, SETUP_GUIDE.md and this log. The sidebar and existing browser navigation support ?mode=analytics. The shield logo now selects the security icon by ID so adding the new entry preserves branding.
+- Eight simulation cards show offered demand, modeled throughput, weighted utilization, mean simulated link latency and loss for the 11 endpoint access links, congestion across all 27 links, reachable and affected wired PCs. Phase 17.2 buildAnalyticsSnapshot uses the configuration records, actual failures and shared time. Zero remains visible and unavailable values show N/A.
+- The App-level hook wraps the existing reducer. The original 250 ms clock handles all three virtual views. Only running ticks with resolved configuration loading can record history. Marker visibility and scenario previews cannot trigger a sample. Each epoch retains up to 300 observations, starting at the first tick in or beyond the two-second bucket. Samples retain UTC ISO time, actual elapsed seconds, epoch, bucket, workload and five endpoint measurements. Reset clears the buffer. Refresh creates a new session. Pausing or leaving virtual views stops sampling.
+- Four responsive Recharts line charts show demand and delivery in Mbps, latency in ms, weighted utilization and loss on 0–100% axes. Elapsed seconds drive the horizontal axes. Missing values break lines. Skipped buckets add a rendering gap only. A single observation uses markers. Equal offered and delivered values overlap.
+
+### Verification
+
+Before edits 107 backend and 112 frontend tests passed (219). Final results were 107 backend and 121 frontend tests passed (228 total, zero failures). The nine new tests cover boundaries, duplicates, retention, pause/resume, speed, hidden markers, epoch/reset, nulls, zeros, gaps and immutability. Pytest reported the existing Starlette TestClient httpx deprecation warning. Initial lint flagged synchronous state updates in an effect. Moving collection into the tick reducer removed the extra render. Added its stable dispatcher to the clock dependencies after the follow-up lint warning. Final oxlint reported no diagnostics. Vite production build passed in 1.08 s with a temporary external output directory notice and a minified chunk above 500 kB.
+
+Headless Edge checked the production build with a local configuration fixture. Direct loading, sidebar navigation, back/forward, eight cards, four charts, tooltip units, single-sample markers, normal/high workload, 5x speed, pause/resume, reset/start, refresh and the Cybersecurity Center heading passed. Campus and Computing Lab canvases mounted. Paused history retained 14 samples across navigation. Running history grew from one to three samples while visiting both 3D pages. Desktop 1440 × 1140 and mobile 375 × 820 were checked. All four mobile chart panels fit their available width.
+
+Normal campus showed 105 reachable PCs. A temporary checks.db populated via the configuration repository with com-lab-pcs-01 disabled supplied the browser fixture for 104 reachable PCs. Simulate Failure on com-lab-switch yielded 65 reachable. Core switch failure yielded zero reachable, 0 Mbps delivery and N/A utilization, latency and loss. A simulated 503 verified cached settings and fresh-load topology defaults. Real monitoring was kept off. No live FastAPI browser write, physical device, cross-browser or comprehensive 3D interaction test was performed. Session history can have gaps after slow ticks or configuration loading. No persistence, export or per-device analytics was added.
+
+
+## Phase 17.4 - Faculty, individual device and link analytics
+
+Created frontend/src/analytics/breakdowns.mjs, frontend/src/analytics/AnalyticsDetails.jsx and frontend/tests/analyticsBreakdowns.test.mjs. Updated frontend/src/App.jsx, frontend/src/analytics/NetworkAnalytics.jsx, frontend/src/analytics/Analytics.css, frontend/src/analytics/metrics.mjs and this progress log. The existing Analytics route and setup instructions still apply.
+
+### How the views work
+
+- The dashboard passes its current snapshot, failures and effective configuration records into three sections below history. No new clock, sampling, API or storage. The two Recharts bar charts compare throughput and utilization on separate scales.
+- The shared summarizeEndpoints helper aggregates three Computing, three Engineering and five Server Room endpoint links. Weighted utilization divides combined delivered throughput by connected capacity. Only available quality measurements enter their respective means. Wireless endpoints contribute traffic while wired counts remain 40 + 20 in Computing and 30 + 15 in Engineering. Server availability uses five servers.
+- Device Activity uses configuredGraph and combineTopology to display 67 rows (28 minus the lab summary plus 40 PCs). Each reachable lab PC receives the aggregate lab demand and delivery divided by the reachable lab count. Unreachable PCs receive zero. Full precision is retained until display, which rounds to at most four decimals. Equal allocation is an estimate. No per-PC quality or capacity is inferred. Infrastructure rows expand to show attached logical link utilization and status.
+- Network Link Performance retains all 27 snapshot links including the lab summary destination. Logical capacities, rates, quality and classifications come from the original simulation. Missing measurements display N/A. Filters and descending sorts use separate display arrays. Link searches match either endpoint and zone filtering uses the destination.
+
+### Validation
+
+Before changes 107 backend and 121 frontend tests passed. Final run passed 107 backend and 138 frontend tests (245 total, zero failed). The 17 new tests cover both workloads, weighted totals, IDs, links, allocations at 40/39/1/0 reachable, configuration and mismatch handling, failure overlap, quality, filters, immutability and timed recovery across pause, resume, speed and reset. Oxlint returned no diagnostics. Production Vite build passed in 579 ms. Existing Starlette TestClient httpx deprecation and Vite chunk size warnings remain. The build used a fresh external temporary directory.
+
+Headless Edge checked the production build at 1440 × 1140 and 375 × 812. Verified three zone cards, two bar charts, 67 devices, 27 links, normal/high workload, paused filtering, search by ID/IP/name, empty state, clearing, type/availability/zone/congestion controls, sort controls, stable campus totals and expandable diagnostics. Corrected a singular link label and improved chart label contrast. Wide tables scroll within the mobile page. Healthy, disabled PC, lab switch, Computing router, Engineering router and core outages returned 105, 104, 65, 45, 60 and 0 reachable wired PCs respectively. Core outage showed 0 Mbps and N/A quality. The browser read a renamed and disabled PC from a configuration fixture generated via the repository in a temporary checks.db. Live FastAPI writes, physical phones and other browsers were not tested. Automatic recovery was checked in the reducer tests.
+
+### Manual checks
+
+1. Open Network Analytics, pause and compare the three zone rates with campus totals. Switch to High and inspect the two comparison charts.
+2. Select Lab PC and search com-lab-pcs-01 or its virtual IP. Clear filters, expand a switch and compare its attached links to Network Link Performance. Sort by utilization and filter congestion. Campus cards should stay fixed while paused.
+3. In Virtual University simulate one outage at a time, return to analytics and compare with the counts above. Restore each failure before the next. Run a timed lab outage and resume to observe recovery.
+4. With an isolated test database disable one lab PC. Check for 59 reachable Computing PCs, zero allocated traffic on that row and 104 reachable campus PCs. Restore the test PC.
+
+## Phase 17.6 — Network Analytics final verification
+
+Phase 17 is complete for the agreed simulation scope. **Kavindu intentionally skipped Phase 17.5 CSV Export. It was not implemented.** This decision supersedes earlier export planning. See [Phase 17 Network Analytics](documentation/PHASE_17_NETWORK_ANALYTICS.md) for formulas, file ownership, actual results and manual acceptance steps.
+
+- Final runs passed 107 backend and 138 frontend tests (245 total, zero failed or skipped). Oxlint reported no errors or warnings. Vite built 1,219 modules in 1.22 s. Starlette TestClient, THREE.Clock and the existing large bundle warnings remain.
+- Both workloads reconciled faculty and individual allocations. Healthy, disabled PC-01, lab switch, Computing router, Engineering router and core scenarios independently produced 105, 104, 65, 45, 60 and 0 reachable wired PCs.
+- Automated headless Edge checked navigation, fixture-backed monitoring, both 3D scenes, camera movement, expanded fallback, dashboard filtering, responsive layout, history, timed recovery and reset with an isolated saved configuration fixture. Final console checks found no errors. No live monitoring, live browser API write, native fullscreen or human acceptance run was performed in 17.6.
+- Documentation only. No confirmed application defect required a code change. Keep bundle size and dashboard session loss on reload for Phase 21. Phase 18 awaits approval.

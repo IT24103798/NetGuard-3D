@@ -8,6 +8,7 @@ const sections = [
   ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   ["real", "Real Network Monitoring", "M2 12h5l3-9 4 18 3-9h5"],
   ["lab", "Virtual University", "M2 9l10-6 10 6H2zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"],
+  ["analytics", "Network Analytics", "M3 3v18h18M7 16l4-6 4 3 6-9"],
   ["security", "Cybersecurity Center", "M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M9 12l2 2 4-5"],
 ];
 
@@ -114,7 +115,7 @@ export default function DashboardShell({ mode, navigate, children }) {
     <div onClick={follow} className="ng-shell" onKeyDown={e => { if (e.key === "Escape") setExpanded(false); }}>
       <aside className="ng-sidebar">
         <div className="ng-brand">
-          <a href="./"><Icon path={sections[3][2]} />NetGuard <b>3D</b></a>
+          <a href="./"><Icon path={sections.find(([id]) => id === "security")[2]} />NetGuard <b>3D</b></a>
           <button aria-expanded={expanded} aria-controls="ng-nav" onClick={() => setExpanded(!expanded)}>
             <Icon path={expanded ? "M5 5l14 14M5 19L19 5" : "M3 5h18M3 12h18M3 19h18"} /> Menu
           </button>
