@@ -236,3 +236,45 @@ Database backups should be created before enabling or changing retention setting
 Automatic retention applies to network monitoring measurements only. Security event retention must be configured separately.
 
 Deleting expired records does not necessarily reduce the SQLite database file size immediately.
+
+## Virtual configuration API (Phase 16.3)
+
+Use http://127.0.0.1:8000. All addresses in these payloads are simulation data only. Writes require a loopback client and Origin http://localhost:5173 or http://127.0.0.1:5173. CORS permits PATCH and POST alongside GET and PUT for the same origins.
+
+| Method | Path | Successful result (200) |
+|---|---|---|
+| GET | /api/virtual/configurations | source plus configurations keyed by all 68 stable IDs |
+| GET | /api/virtual/configurations/{device_id} | Effective configuration and editable fields |
+| PATCH | /api/virtual/configurations/{device_id} | Saved effective detail after applying a nonempty JSON object |
+| POST | /api/virtual/configurations/{device_id}/reset | Default detail after removing this override only. No body required. |
+
+Example PATCH body for com-lab-pcs-01
+
+~~~json
+{"name":"Desk 1","enabled":false}
+~~~
+
+Example successful response (same structure for individual GET and reset)
+
+~~~json
+{
+  "source": "simulation",
+  "configuration": {
+    "device_id": "com-lab-pcs-01",
+    "name": "Desk 1",
+    "ip_address": "192.168.31.10",
+    "subnet_mask": "255.255.255.0",
+    "vlan_id": 31,
+    "enabled": false
+  },
+  "editable_fields": ["enabled", "ip_address", "name", "subnet_mask", "vlan_id"]
+}
+~~~
+
+Send only editable fields. Omitted fields keep their previous values. Explicit null clears an optional campus mask. A required PC mask cannot be cleared. An empty editable_fields list indicates a read-only record. Disabled devices still own addresses. The Computing summary owns no address.
+
+Errors use the FastAPI detail field. Expect 403 for disallowed writes, 404 for unknown IDs, 409 for IP conflicts including reset, 422 for invalid edits or request bodies and 500 for inconsistent stored data or storage errors. Body parsing errors may include a list of field diagnostics.
+
+~~~json
+{"detail":"Duplicate IP 192.168.31.11 on com-lab-pcs-01 and com-lab-pcs-02"}
+~~~

@@ -67,6 +67,12 @@ def init_db():
                     UNIQUE(sample_id, device_id)
                 );
 
+                CREATE TABLE IF NOT EXISTS virtual_device_configs (
+                    device_id TEXT PRIMARY KEY NOT NULL,
+                    overrides_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_samples_checked_at
                 ON monitoring_samples(checked_at);
 

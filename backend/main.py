@@ -13,6 +13,8 @@ from database import init_db, get_history
 from monitoring_service import monitoring_service
 
 from lab.routes import router as lab_router
+from lab.configuration_routes import router as configuration_router
+from local_access import DASHBOARD_ORIGINS, require_dashboard
 
 
 # ==========================================
@@ -60,6 +62,7 @@ app = FastAPI(
 
 # Register virtual lab API routes
 app.include_router(lab_router)
+app.include_router(configuration_router)
 
 
 # ==========================================
@@ -70,14 +73,11 @@ app.add_middleware(
 
     CORSMiddleware,
 
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=DASHBOARD_ORIGINS,
 
     allow_credentials=False,
 
-    allow_methods=["GET", "PUT"],
+    allow_methods=["GET", "PUT", "PATCH", "POST"],
 
     allow_headers=["*"]
 
@@ -287,10 +287,7 @@ def interface_settings():
 
 @app.put("/api/interfaces")
 def update_interfaces(selection: InterfaceSelection, request: Request):
-    if request.client.host not in {"127.0.0.1", "::1"} or request.headers.get("origin") not in {
-        "http://127.0.0.1:5173", "http://localhost:5173"
-    }:
-        raise HTTPException(403, "Use the local dashboard")
+    require_dashboard(request)
     try:
         return configure(selection.selected)
     except ValueError as exc:
