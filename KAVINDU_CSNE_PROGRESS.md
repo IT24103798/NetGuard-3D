@@ -84,3 +84,119 @@ Manual visual and interaction checks still outstanding
 3. Schedule a recovery, pause, change speed, resume, cancel and recover manually. Compare history filters and duration metrics. Clear history and check statistics persist.
 4. Navigate between campus, logical topology and Computing Lab. Verify shared failures and history, then restore all.
 5. Check narrow screens, keyboard focus, reduced motion and long-session rendering performance.
+
+
+# Phase 16.1 — Virtual device management inspection (2026-12-18)
+
+Inspection only. No migration, configuration endpoint or UI change. The active NetGuard_3D_Phase_14 project has no .git directory. All 64 compared source, snapshot, style and test files under frontend/src, frontend/tests and backend matched their counterparts in the sibling publish-kavindu checkout (Kavindu, 14adfa7, Phase 15.10) after newline normalization. The sibling checkout was left untouched.
+
+## Verified architecture
+
+- frontend/src/App.jsx owns URL navigation, shared useReducer state and the clock while a virtual view is active. components/DashboardShell.jsx hosts overview, real monitoring, lab and security. The computers mode stays under lab. Preserve query parameters including view=logical and device, the shell and the Cybersecurity Center placeholder.
+- Under frontend/src/lab, VirtualLab.jsx loads the campus, manages selection, logical view, failure controls and traffic. LabScene.jsx renders Campus.jsx, links, LabDeviceModel.jsx status indicators and SimulationMarkers.jsx. ComputerLab.jsx projects shared simulation results onto room coordinates and calculates PC counts. ComputerLabScene.jsx renders room devices and cables.
+- frontend/src/services/labApi.js clones lab/campus.json locally. backend/export_campus.py builds this offline snapshot from lab/routes.py, devices.py, topology.py and computers.py. Keep export deterministic and independent of saved overrides. services/api.js uses VITE_API_BASE_URL for backend requests.
+- backend/main.py registers FastAPI lab routes under /api/lab with GET /devices, /topology, /stats, /computers and /computers/{group_id}. Separate real endpoints include /api/devices, /api/network/{topology,stats,history} and GET/PUT /api/interfaces. Keep monitoring_service.py and network/ independent. Never pass virtual addresses to monitoring, adapters, ping, sockets or request URLs.
+
+## Verified inventory and the Phase 15.8 question
+
+28 campus nodes, 27 links, all online. Workstation counts are Computing lab 40, Computing staff 20, Engineering lab 30 and Engineering staff 15, totaling 105 wired PCs. Laptop groups are excluded. Preserve each group and expand only the Computing lab in the detailed graph.
+
+28 campus IDs plus 40 child IDs give 68 unique keys. The room repeats com-lab-switch by design (41 nodes, 40 links). computers.py generates zero-padded IDs from the group and ordinal. Verified every ID com-lab-pcs-01 through com-lab-pcs-40 in order, with addresses 192.168.31.10 through 192.168.31.49, mask 255.255.255.0 and VLAN 31. Never derive identity from an editable name or address.
+
+Campus nodes omit subnet_mask. internet-01 has null IP and VLAN. Other campus nodes use 192.168.V.host with V equal to VLAN 10, 20, 30, 31, 32, 33, 40, 41, 42 or 43. The com-lab-pcs group repeats PC-01's .10 address. Treat it as a summary with no independent address reservation.
+
+Individual integration exists but is partial. getCombinedTopology removes the aggregate and its link, deduplicates the switch and adds room links (67 nodes, 66 links). ComputerLab expands aggregate failures to children. failureScenarios.mjs includes children in manual inventory but limits custom scenarios to logical nodes. failureAnalysis.mjs uses static campus nodes and device_count. A PC-01 failure produced one unreachable child in the combined graph and zero affected PCs in campus analyze(). This probe supplied the same JSON in memory because plain Node requires an import attribute for labApi.js's Vite JSON import.
+
+## Simulation compatibility and proposed behavior
+
+- simulation.mjs starts unless reduced motion is requested. Start/resume enable ticks, pause freezes simulated time. failureHistory.mjs records incidents, handles manual and scenario restoration, cancellation and automatic deadlines in speed-scaled time. Reset cancels outstanding jobs, retains history, increments epoch and pauses. Keep saved settings outside the reducer. Neither reset nor recovery should write configuration.
+- simulationTopology.mjs currently combines online status with failedDevices, checks both link endpoints and uses breadth-first traversal from core-switch. An available node without a path is disconnected. trafficSimulation.mjs uses time, workload, capacity and reachable links for throughput, utilization, latency and loss. Disconnected paths carry no demand.
+- Proposed shared selector in App.jsx overlays settings by ID before both projections. Availability requires baseline online, administratively enabled and no temporary failure. Keep disabled, simulatedFailure and networkReachable separate. An automatic recovery clears only the failure. Keep failure counters independent of administrative state.
+- For simple connectivity, check addressed leaf devices against their attached access segment's expected VLAN and subnet using the mask. A mismatch blocks the simulated path while the device stays available. Preserve backbone links across different management subnets. Do not infer routing from management IPs or emulate protocols.
+- Compute lab impact once from distinct children, including upstream and aggregate failures. Roll up reachable count, partial status and demand on the existing campus group link. Keep 28/27 campus totals and 105 as denominator. Weight other workstation groups once. Feed the same projection into 3D indicators, statistics, traffic, scenario previews and history. Compare incident impact against the configured no-failure baseline to avoid attributing disabled PCs to an outage.
+
+## Proposed Phase 16.2 persistence and API
+
+backend/main.py lifespan calls database.py init_db(). Read-only inspection of backend/data/netguard.db confirmed monitoring_samples, device_measurements, sqlite_sequence and the sample time and measurement sample indexes. Reuse get_connection() and additive initialization later. Preserve all monitoring rows and keep virtual settings outside retention cleanup.
+
+~~~sql
+CREATE TABLE IF NOT EXISTS virtual_device_config (
+    device_id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    ip_address TEXT,
+    subnet_mask TEXT,
+    vlan_id INTEGER CHECK (vlan_id BETWEEN 1 AND 4094),
+    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+    updated_at TEXT NOT NULL
+);
+~~~
+
+Store one complete override per edited ID with server UTC timestamp. No bulk seed. Build defaults from backend lab definitions and generated PCs, normalize device_id/id, ip/ip_address and vlan/vlan_id, default enabled to true for this inventory. Use /24 for addressed campus devices as an explicit proposed convention pending confirmation. Keep child defaults independent of edits. Merge by immutable ID. If backend is offline, retain the simulation with clearly marked read-only snapshot defaults or last loaded settings. Never report unsaved changes as persisted.
+
+Use the existing lab router and GET/PUT CORS allowance. Reuse the backend base URL and existing local write restrictions.
+
+| Method and path | Behavior |
+|---|---|
+| GET /api/lab/configurations | Return effective records keyed by ID with edit capabilities. |
+| PUT /api/lab/configurations/{device_id} | Validate the complete applicable fields, upsert one override and return effective state. |
+| PUT /api/lab/configurations/{device_id}/defaults | Idempotently restore just this device by clearing its override after conflict checks. Return effective defaults. |
+
+### Proposed field and validation rules
+
+- Allow name and enabled for individual PCs, servers, APs, switches, routers and firewall. Allow IPv4 and mask as host or management settings. Allow VLAN for PCs, servers, APs and switches as a single access or management VLAN. Keep router and firewall segment assignments fixed. Keep cloud and Computing aggregate read-only. Other workstation and laptop groups can support name and enabled as a unit with representative network fields fixed.
+- Reject unknown IDs (404), unsupported edits, invalid types and invalid values (422). Trim names to 1–64 printable characters. Require strict boolean enabled, integer editable VLAN 1–4094 and paired canonical dotted IPv4 plus contiguous mask. For this LAN model use /1–/30 and reject unspecified, loopback, multicast, reserved, network and broadcast addresses.
+- In one serialized SQLite write transaction compare the candidate against all effective address owners, including unedited defaults, disabled devices and fixed representatives. Exclude self, cloud and the Computing group alias. Return 409 on collision, including restore conflicts, leaving prior state intact. A unique index on overrides alone cannot cover defaults.
+
+## Suggested delivery order and risks
+
+1. Start with backend/database.py, a small backend/lab/configurations.py, lab/routes.py and isolated backend/tests for fallback, persistence, conflicts, restore and monitoring preservation.
+2. Add configuration calls in frontend/src/services/labApi.js, shared state in App.jsx and a reusable form in VirtualLab.jsx and ComputerLab.jsx. Preserve offline startup and navigation.
+3. Update simulationTopology.mjs, failureAnalysis.mjs, failureHistory.mjs, failureScenarios.mjs as needed for configured inputs, trafficSimulation.mjs, TrafficStatistics.jsx and scene status consumers. Extend frontend/tests for one PC, overlapping group outages, full Core outage, VLAN/subnet mismatch, reset and recovery while disabled. Verify the partial group display and unchanged 105-PC total. Avoid stale snapshot names in history and stale counts in campus stats.
+
+## Baseline executed
+
+| Check | Result |
+|---|---|
+| node --test frontend/tests/*.test.mjs | 53 passed, 0 failed, skipped or cancelled across four files. No npm test script. |
+| From backend, .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider | 25 passed, 0 failed in 0.92 s. One Starlette TestClient httpx deprecation warning. System Python lacked pytest, so the existing backend environment was used. Tests use temporary SQLite fixtures and include a real localhost-only check at 127.0.0.1. |
+| npm.cmd --prefix frontend run lint | Oxlint exited successfully with 0 reported errors and 0 warnings. |
+| npm.cmd --prefix frontend run build -- --configLoader runner --outDir (unique temporary directory) | Vite 8.4.1 succeeded, 1,206 modules in 728 ms. JS 1,804.11 kB (490.78 kB gzip). Chunk exceeds 500 kB. Additional warnings concerned the deprecated runner loader and external output directory. Existing dist preserved. |
+
+All discovered automated suites ran. No browser or visual regression check in this inspection. No dependencies installed. Phase 16.2 awaits approval.
+
+
+
+# Phase 16.2 — Essential virtual device configuration and validation
+
+Completed the in-memory model and validation only. The Phase 16.1 persistence and API proposal remains deferred.
+
+## Files and usage
+
+- Created backend/lab/configurations.py with a frozen DeviceConfig holding device_id, name, ip_address, subnet_mask, vlan_id and enabled. Administrative enabled defaults to true independently of runtime failures and reachability.
+- Created backend/tests/test_configurations.py with 58 pytest cases including parameterized boundaries, field permissions, duplicate ownership, restore conflicts and unchanged topology.
+- Updated KAVINDU_CSNE_PROGRESS.md. No edits to existing application code, topology, frontend, database or routes.
+
+get_default(id) reads defaults from the inventory built from get_lab_devices() and get_all_computers() at module load. editable_fields(id) returns allowed changes. Start with an empty dictionary, retain the new dictionary returned by apply_override(overrides, id, patch) or restore_default(overrides, id), and call resolve_configs(overrides) for validated effective records. Partial edits preserve previous fields. Restoration rechecks ownership before returning. Unknown IDs and invalid edits raise ValueError. No global edit state or disk writes.
+
+## Validation and topology
+
+- Trim names to 1–64 printable characters. Accept only actual booleans for enabled. Reject identity, position, simulation fields and other unsupported changes.
+- Individual PCs, servers, switches and APs support all five editable fields. Routers and the firewall retain fixed VLANs. Other workstation and laptop groups allow name and enabled only. Cloud and Computing aggregate are read-only. Cloud network fields remain null. VLANs on editable addressed devices require integers 1–4094, excluding booleans.
+- Use Python ipaddress locally for dotted IPv4 and contiguous dotted masks /1 through /30 for ordinary LANs. Reject zero range, loopback, multicast, reserved, link-local and network/broadcast addresses. Preserve the existing explicit PC masks. Missing campus masks remain null with /24 assumed only for host checks. Addresses are not restricted to a particular VLAN subnet at this stage.
+- Check the final set of effective addresses once per ID across one virtual campus, including disabled owners and unchanged defaults. The Computing aggregate mirrors the original PC-01 address and owns no address itself. A moved PC releases its former address. A conflicting restore fails without altering the supplied overrides.
+- Verified 28 campus nodes, 27 links, 105 wired PCs and all 40 IDs com-lab-pcs-01 through com-lab-pcs-40. The 68 configuration records include the summary. Count the 40 children once alongside the remaining 65 grouped PCs. No new expansion or position changes.
+
+## Executed checks
+
+| Separate command | Result |
+|---|---|
+| From backend, .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider | 83 passed in 0.82 s including 25 existing and 58 new. One existing Starlette TestClient httpx deprecation warning. |
+| node --test frontend/tests/*.test.mjs | 53 passed, 0 failed, skipped or cancelled. |
+| npm.cmd --prefix frontend run lint | Oxlint exited successfully, 0 errors and 0 warnings reported. |
+| npm.cmd --prefix frontend run build -- --configLoader native --outDir (new temporary folder) | Vite 8.4.1 succeeded in 605 ms, 1,206 modules, JS 1,804.11 kB (490.78 kB gzip). Warnings for the external output folder and chunks above 500 kB. Existing dist preserved. |
+
+136 automated tests passed, 0 failed, up from 78. Existing monitoring tests use isolated test storage and a localhost-only real measurement. No virtual network requests or adapter changes.
+
+## Limitations and Phase 16.3 preparation
+
+Overrides last only as long as the caller retains them. No persistence, API, UI, reducer or connectivity changes. The previously observed campus failure analysis limitation for individual PCs remains. No browser checks performed. Before persistence work, confirm the campus mask convention and how to store partial patches. Revalidate changes and restores against the latest effective inventory in a single transaction and test with isolated SQLite fixtures. Phase 16.3 awaits approval.
