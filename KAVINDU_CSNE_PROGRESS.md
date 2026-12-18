@@ -309,3 +309,66 @@ The existing development backend was already listening when inspected. The live 
 ## Limitations and Phase 16.5 preparation
 
 No manual cross-browser, mobile, assistive technology or fullscreen visual certification. Browser persistence was exercised on one isolated PC. The editor does not poll for other clients' edits. Saved settings do not affect connectivity, traffic, failure history or simulation statistics. Future integration should derive availability independently of temporary failure and compute child impact once while preserving 28 campus nodes, 27 links and 105 wired PCs. Phase 16.5 has not started.
+
+
+# Phase 16.5 - Virtual device configuration and simulation integration
+
+## Scope and files
+
+The pre-edit baseline was 107 backend and 66 frontend tests passing (173 total). Inspection covered the existing App, simulation reducer and graph, both virtual views and scenes, offline campus snapshot, shared settings hook, API services, backend model, storage and routes. No backend, topology snapshot, real monitoring, DashboardShell, cybersecurity, database schema or dependency changes.
+
+Created frontend/src/lab/configuredTopology.mjs and frontend/tests/configuredTopology.test.mjs.
+
+Modified files grouped by responsibility
+
+- frontend/src/App.jsx and frontend/src/services/labApi.js share saved settings with event processing, expose offline configuration status and reuse one graph composition function.
+- Under frontend/src/lab, simulationTopology.mjs, trafficSimulation.mjs and SimulationMarkers.jsx handle administrative state, affected PCs, compatible links, scaled synthetic demand and marker filtering.
+- VirtualLab.jsx, ComputerLab.jsx, ComputerLabScene.jsx, LabDeviceModel.jsx, VirtualLab.css, DeviceEditor.jsx and SimulationControls.jsx show configured names and addressing, state reasons, labels, room links and PC counts.
+- failureAnalysis.mjs, failureHistory.mjs, FailureScenarioPanel.jsx, FailureImpact.jsx and RecoveryStatistics.jsx include configured impact in previews, zone totals, event snapshots and device names.
+- SETUP_GUIDE.md and KAVINDU_CSNE_PROGRESS.md document the behavior and checks.
+
+## Model and assumptions
+
+Shared effective configurations overlay fresh node copies by ID. A device must be originally online, administratively enabled and free of temporary failure to be available. A compatible path through the existing breadth-first graph from core-switch determines reachability. Reasons distinguish disabled, failed, configuration mismatch, upstream disconnection and online. When states overlap, disabled takes display priority and the temporary failure is still recorded. Reset, manual restore and timed recovery affect only simulation state. Failed and disabled counts can overlap. Offline use is read-only for settings, with cached data or labeled topology defaults and retry.
+
+Servers, workstations, laptops and access points use their original access VLAN and network prefix. The model requires the original mask and matching masked IP network. Missing masks use /24 only for the comparison. An incompatible endpoint stays available but loses its path. An access point mismatch can isolate its downstream laptop group. Router, firewall and switch management addresses do not define transit segments. There is no routing protocol or packet transmission.
+
+The combined 67-node, 66-link graph replaces the Computing summary with 40 stable children. Campus results project back to 28 logical nodes and 27 links. A group with 1 to 39 reachable children is partial and counts as one reachable logical node. Losses are counted per child once, plus 20 Computing staff, 30 Engineering lab and 15 Engineering staff as whole groups. Wireless clients are excluded from the 105 wired PCs. Faculty and scenario impact include existing configuration issues and failures together. Affected PC counts do not add independent incident totals.
+
+Synthetic demand on the current directed campus tree scales by reachable downstream endpoint weight. The summary uses its reachable child count. Links with no modeled clients retain the synthetic baseline when reachable. Unavailable and disconnected links have no demand or moving markers. Markers illustrate activity rather than packet volume. The weighting assumes the existing acyclic campus hierarchy.
+
+## Verification
+
+| Final separate command | Result |
+|---|---|
+| From backend, .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider | 107 passed in 2.77 s. Existing Starlette TestClient httpx deprecation warning. |
+| node --test frontend/tests/*.test.mjs | 83 passed, 0 failed, skipped or cancelled. 17 new tests. |
+| npm.cmd --prefix frontend run lint | Oxlint succeeded with zero reported warnings or errors. |
+| npm.cmd --prefix frontend run build -- --configLoader native --outDir (temporary directory) | Vite 8.4.1 succeeded in 577 ms, 1,211 modules, JS 1,814.87 kB (494.54 kB gzip). External output directory notice and existing chunk warning over 500 kB. |
+
+190 automated tests passed and 0 failed. Node checks cover default topology, immutability, single and multiple PC losses, full group loss, overlapping failures, VLAN, subnet and mask mismatch, valid restoration, management VLAN independence, server isolation, demand, reset, manual restoration and automatic recovery. Both disablement and failure produced the expected PC impacts for the lab switch (40), Computing router (60), Engineering router (45) and Core (105). Overlapping outages remained capped at 105.
+
+Headless Edge used a separate temporary build on 127.0.0.1:5173, isolated SQLite checks.db and backend on 127.0.0.1:18763 with monitoring lifespan off. The first navigation run exposed a label cleanup error. Reusing SceneLabel fixed it. After correcting the test button selector, the complete final round trip ran without runtime exceptions.
+
+- Verified 41 room entries and canvas, PC-01 rename and disable, refresh, reset and start/pause/resume. Room showed 39 reachable, 1 disabled and 39 active links. Campus showed 39/40 in the group, 104 reachable PCs, 1 affected PC and 28 nodes/27 links.
+- Verified offline fallback, retry and saved changes after backend restart, duplicate IP rejection, discard prompt and default restoration. VLAN 32 on PC-01 left 40 available but 39 reachable, 1 disconnected and 39 active links. Reset to defaults restored Online.
+- Opened the logical Core editor and read-only Computing summary. Entered the room, disabled its switch and observed 40 available PCs, 40 disconnected, zero reachable and zero active links. Restored the switch and returned to campus with canvas present.
+
+No production database writes for verification. Browser tests were automated DOM and canvas-presence checks. No manual cross-browser, mobile, pixel-level marker or fullscreen certification. Router outages, subnet changes, timed recovery and branch demand were exercised in automated model tests. Phase 16.6 has not started.
+
+
+# Phase 16.6 - Final regression testing and documentation
+
+See [Phase 16 virtual device management](documentation/PHASE_16_VIRTUAL_DEVICE_MANAGEMENT.md) for the full configuration, schema, API, simulation, validation and acceptance record.
+
+- Created documentation/PHASE_16_VIRTUAL_DEVICE_MANAGEMENT.md. Updated SETUP_GUIDE.md and this log. Fixed "1 nodes found" in frontend/src/lab/VirtualLab.jsx and ComputerLab.jsx. Rebuilt and checked both searches in Edge. No backend, API, schema, model or navigation changes in 16.6.
+- Initial and final runs passed 107 backend and 83 frontend tests (190 unique tests, 0 failed). The separate 24-case storage/API rerun also passed. Final Oxlint reported zero diagnostics. Vite built 1,211 modules in 633 ms. JS 1,814.93 kB, 494.57 kB gzip. Retain the large chunk warning for Phase 21. Starlette TestClient and THREE.Clock deprecation warnings remain.
+- Confirmed 28/27 campus and 67/66 combined nodes/links, 68 configuration IDs and 40 stable individual PC IDs. Normal, single PC, lab switch, Computing router, Engineering router and Core cases yielded 105, 104, 65, 45, 60 and 0 reachable wired PCs. Overlapping failures capped at 105 affected.
+- Isolated headless Edge verified configuration changes, validation, refresh and process restart persistence, restore, offline cached/default fallback and retry. Confirmed navigation, faculty and logical scenes, search, configuration-aware status and traffic, camera reset, expanded scene fallback, simulation controls, preview, manual and timed recovery, event history and the Cybersecurity placeholder. Reviewed screenshots. No uncaught exceptions in completed runs. Deliberate validation and downtime produced expected HTTP errors. Overview monitoring stats returned 503 with live monitoring disabled in the test backend.
+- Functional acceptance passed using the supported fullscreen fallback. Native fullscreen was denied in headless Edge during that run.
+
+## Phase 16 completed - manual acceptance
+
+Kavindu manually verified native fullscreen in both the campus and Computing Lab views, camera rotation, zoom, fullscreen exit and navigation. All checks passed. This manual sign-off is separate from the automated results and the headless Edge fallback check.
+
+The publication rerun passed all 107 backend and 83 frontend tests, with zero failures. Oxlint reported no diagnostics. Vite built 1,211 modules in 956 ms. The existing bundle warning remains for Phase 21. Phase 17 has not started.

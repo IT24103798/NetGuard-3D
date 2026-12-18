@@ -1,4 +1,4 @@
-import campus from "../lab/campus.json";
+import campus from "../lab/campus.json" with { type: "json" };
 
 export const getLabDevices = async () =>
   structuredClone(campus.devices);
@@ -13,52 +13,15 @@ export const getComputerLab = async () =>
   structuredClone(campus.computing);
 
 
-// Build a combined campus and individual PC topology
-export const getCombinedTopology = async () => {
-
-  const campusTopology = await getLabTopology();
-
-  const computerLab = await getComputerLab();
-
-  // The aggregate PC group is replaced by its
-  // 40 individual computers in the combined graph.
-
-  const campusNodes = campusTopology.nodes.filter(
-    node => node.id !== "com-lab-pcs"
-  );
-
-  const campusLinks = campusTopology.links.filter(
-    link =>
-      link.source !== "com-lab-pcs" &&
-      link.target !== "com-lab-pcs"
-  );
-
-  // Use a Map to prevent duplicate device IDs.
-  const nodeMap = new Map(
-    campusNodes.map(node => [node.id, node])
-  );
-
-  for (const node of computerLab.nodes) {
-
-    if (!nodeMap.has(node.id)) {
-
-      nodeMap.set(node.id, node);
-
-    }
-
-  }
-
+// Keep campus switch coordinates here. The room restores its own positions.
+export function combineTopology(topology, room = campus.computing) {
+  const keep = id => id !== room.group_id;
   return {
-
-    nodes: [...nodeMap.values()],
-
-    links: [
-      ...campusLinks,
-      ...computerLab.links
-    ],
-
+    nodes: [...topology.nodes.filter(n => keep(n.id)), ...room.computers],
+    links: [...topology.links.filter(l => keep(l.source) && keep(l.target)), ...room.links],
     source: "simulation"
-
   };
+}
 
-};
+export const getCombinedTopology = async () =>
+  structuredClone(combineTopology(campus.topology));

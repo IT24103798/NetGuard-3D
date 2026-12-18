@@ -410,7 +410,7 @@ function App() {
 );
 
   function dispatchSimulation(action) {
-    reduceSimulation({...action, timestamp: Date.now()});
+    reduceSimulation({...action, records:settings.records, timestamp: Date.now()});
   }
 
   const virtual = mode === "lab" || mode === "computers";
@@ -420,11 +420,11 @@ function App() {
     let previous = performance.now();
     const interval = setInterval(() => {
       const now = performance.now();
-      reduceSimulation({type:"tick", delta:(now-previous)/1000, timestamp:Date.now()});
+      reduceSimulation({type:"tick", records:settings.records, delta:(now-previous)/1000, timestamp:Date.now()});
       previous = now;
     }, 250);
     return () => clearInterval(interval);
-  }, [virtual, simulation.running, simulation.epoch]);
+  }, [virtual, simulation.running, simulation.epoch, settings.records]);
 
   useEffect(() => {
     const sync = () => setUrl(new URL(window.location.href));
@@ -449,6 +449,10 @@ return (
       <MonitoringDashboard />
     )}
 
+    {virtual && settings.error && <div className="twin-bar" role="status">
+      Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
+      <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>
+    </div>}
     {mode === "lab" && (
       <VirtualLab
         settings={settings}

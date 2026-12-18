@@ -118,6 +118,13 @@
   font-size: 11px;
 }
 
+.lab-node-label strong, .lab-node-label small {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .lab-node-label small {
   display: block;
   color: #94a3b8;

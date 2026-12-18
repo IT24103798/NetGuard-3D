@@ -467,7 +467,7 @@ export function buildTrafficSnapshot(
 
     // Generate virtual traffic demand
 
-    const demand = generateTrafficDemand({
+    const baseDemand = generateTrafficDemand({
 
       capacity,
 
@@ -482,6 +482,7 @@ export function buildTrafficSnapshot(
       reachable
 
     });
+    const demand = Number((baseDemand * (link.demandScale ?? 1)).toFixed(2));
 
 
     // Calculate bandwidth metrics

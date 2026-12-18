@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import SceneLabel from "../components/SceneLabel";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Matrix4, Vector3, Color } from "three";
 
@@ -513,6 +514,14 @@ export default function ComputerLabScene({
   selectedId={selectedId}
   simulation={simulation}
 />
+      {selected && <SceneLabel position={[x,2.65,z]} center style={{pointerEvents:"none"}}>
+        <div className="lab-node-label">
+          <strong>{selected.name}</strong>
+          <small>{selected.ip} / VLAN {selected.vlan}</small>
+          {selected.subnet_mask && <small>{selected.subnet_mask}</small>}
+          <small>{selected.reason}</small>
+        </div>
+      </SceneLabel>}
       {selected && <mesh rotation={[-Math.PI/2,0,0]} position={[x,0.05,z]}>
         <ringGeometry args={selected.type === "Switch" ? [2.5,2.65,40] : [1.3,1.43,40]} />
         <meshBasicMaterial color="#43ffca" />

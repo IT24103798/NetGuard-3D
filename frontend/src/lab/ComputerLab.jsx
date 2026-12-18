@@ -1,5 +1,5 @@
 import { ConfigurationAction } from "./DeviceEditor";
-import { displayDevices } from "../services/configurationApi.mjs";
+import { configuredGraph } from "./configuredTopology.mjs";
 import { SceneFrame } from "./SceneTools";
 
 import { useEffect, useState, useMemo } from "react";
@@ -12,7 +12,6 @@ import {
 import SimulationControls from "./SimulationControls";
 
 import {
-  buildSimulationTopology,
   getSimulationStats
 } from "./simulationTopology.mjs";
 
@@ -114,39 +113,8 @@ const campusSimulation = useMemo(() => {
 
   }
 
-  const failed = new Set(simulation.failedDevices);
-
-  // A failure of the aggregate Computing Lab PC
-  // group represents a failure of its individual PCs.
-
-  if (failed.has("com-lab-pcs")) {
-
-    for (const node of combinedTopology.nodes) {
-
-      if (node.group_id === "com-lab-pcs") {
-
-        failed.add(node.id);
-
-      }
-
-    }
-
-  }
-
-  return buildSimulationTopology(
-
-    combinedTopology.nodes,
-
-    combinedTopology.links,
-
-    [...failed],
-
-    "core-switch"
-
-  );
-
-}, [combinedTopology, simulation.failedDevices]);
-
+  return configuredGraph(combinedTopology, simulation.failedDevices, settings.records);
+}, [combinedTopology, simulation.failedDevices, settings.records]);
 
 // Project campus simulation results onto lab nodes.
 // Preserve the original computer-room positions.
@@ -220,6 +188,7 @@ const computerStats = useMemo(() => {
       node => node.deviceAvailable
     ).length,
 
+    disabled: computers.filter(node => node.enabled === false).length,
     failed: computers.filter(
       node => node.simulatedFailure
     ).length,
@@ -252,8 +221,7 @@ const simulationStats = useMemo(() =>
 );
 
   // Find selected virtual computer
- const displayed = useMemo(() => displayDevices(simulatedLab?.nodes ?? [], settings.records),
-   [simulatedLab, settings.records]);
+ const displayed = simulatedLab?.nodes ?? [];
  const selectedDevice = displayed.find(
   device => device.id === selectedId
 );
@@ -348,14 +316,13 @@ const simulationStats = useMemo(() =>
   ["Reachable Computers", computerStats.reachable],
 
   ["Failed Computers", computerStats.failed],
+  ["Disabled Computers", computerStats.disabled],
 
   ["Disconnected Computers", computerStats.disconnected],
 
   ["Network Links", lab.links.length],
 
-  ["Active Links", simulatedLab?.links.filter(
-    link => link.available
-  ).length ?? 0],
+  ["Active Links", computerStats.reachable],
 
   ["VLAN ID", lab.vlan]
 
@@ -412,7 +379,7 @@ label === "Reachable Computers"
               />
 
               <small>
-                {filteredDevices.length} nodes found
+                {filteredDevices.length} {filteredDevices.length === 1 ? "node" : "nodes"} found
               </small>
 
 
@@ -436,7 +403,7 @@ label === "Reachable Computers"
 
                   <strong>{device.name}</strong>
 
-                  <small>{device.ip}</small>
+                  <small>{device.ip}{device.reason !== "Online" && " / " + device.reason}</small>
 
                 </button>
 
