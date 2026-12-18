@@ -7,6 +7,14 @@ from lab.computers import COMPUTER_GROUPS, get_all_computers
 from lab.devices import get_lab_devices
 
 
+class UnknownDevice(ValueError):
+    pass
+
+
+class DuplicateIP(ValueError):
+    pass
+
+
 @dataclass(frozen=True)
 class DeviceConfig:
     device_id: str
@@ -29,7 +37,7 @@ _DEVICES = dict(_inventory())
 
 def get_default(device_id: str) -> DeviceConfig:
     if device_id not in _DEVICES:
-        raise ValueError(f"Unknown device ID: {device_id}")
+        raise UnknownDevice(f"Unknown device ID: {device_id}")
     device = _DEVICES[device_id]
     return DeviceConfig(device_id, device["name"], device["ip"],
                         device.get("subnet_mask"), device["vlan"])
@@ -106,7 +114,7 @@ def resolve_configs(overrides: dict) -> dict[str, DeviceConfig]:
         if key in COMPUTER_GROUPS or address is None:
             continue
         if address in owners:
-            raise ValueError(f"Duplicate IP {address} on {owners[address]} and {key}")
+            raise DuplicateIP(f"Duplicate IP {address} on {owners[address]} and {key}")
         owners[address] = key
     return configs
 

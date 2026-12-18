@@ -1,4 +1,6 @@
 import FailureScenarioPanel from "./FailureScenarioPanel";
+import { ConfigurationAction } from "./DeviceEditor";
+import { displayDevices } from "../services/configurationApi.mjs";
 import { SceneFrame } from "./SceneTools";
 import { zones } from "./zones";
 
@@ -31,6 +33,7 @@ import TrafficStatistics from "./TrafficStatistics";
 import LinkInspector from "./LinkInspector";
 
 export default function VirtualLab({
+  settings,
   params,
   navigate,
   cameras,
@@ -212,12 +215,14 @@ const selectedLink = trafficSnapshot.find(
 );
 
   // Get selected device information
-  const selectedDevice = simulatedTopology.nodes.find(
+  const displayed = useMemo(() => displayDevices(simulatedTopology.nodes, settings.records),
+    [simulatedTopology.nodes, settings.records]);
+  const selectedDevice = displayed.find(
   (node) => node.id === selectedId
 );
 
   // Filter virtual devices by faculty and search text
-const filteredDevices = simulatedTopology.nodes.filter(device => {
+const filteredDevices = displayed.filter(device => {
 
   const matchesZone =
     activeZone === "All" ||
@@ -453,7 +458,7 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
 
   <LabScene
 
-  nodes={simulatedTopology.nodes}
+  nodes={displayed}
 
   links={trafficSnapshot}
 
@@ -527,6 +532,9 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
 
                   <button className="twin-zone" onClick={() => setSelectedId(null)}>Clear selection</button>
                   <h2>{selectedDevice.name}</h2>
+                  <ConfigurationAction device={selectedDevice} settings={settings} />
+                  <p>Subnet mask</p>
+                  <strong>{selectedDevice.subnet_mask ?? "Not set"}</strong>
 
                   <p>Device ID</p>
 

@@ -43,6 +43,12 @@ Open [NetGuard 3D](http://localhost:5173/). Keep both terminals running. Press C
 - Open Virtual University, select Computing Faculty and choose Enter lab. The campus contains 28 nodes, 27 links and 105 represented PCs, including the 40 Computing Lab PCs. The virtual views can run with only the built frontend. Use a WebGL-capable browser.
 - If port 5173 or 8000 is occupied, check for a server already running before starting another.
 
+## Configure virtual devices
+
+With the backend running, open Virtual University and select a device in the campus inventory or enter the Computing Lab and select an individual PC. Choose **Configure Device** in Device details. Edit the permitted fields and select **Save Configuration**. **Restore Defaults** requires confirmation. The Internet cloud and Computing Lab summary are read-only.
+
+Use localhost or 127.0.0.1 on dashboard port 5173 for writes. If the backend is unavailable, the inventory remains visible with cached or default values. Select **Retry connection** after reconnecting. Saved settings currently affect displayed data only. Simulated failures, availability, reachability and traffic remain independent.
+
 ## Optional tests
 
 Run in a third terminal. Browser checks require Google Chrome, Playwright and both servers above.

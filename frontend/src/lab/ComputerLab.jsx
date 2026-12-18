@@ -1,3 +1,5 @@
+import { ConfigurationAction } from "./DeviceEditor";
+import { displayDevices } from "../services/configurationApi.mjs";
 import { SceneFrame } from "./SceneTools";
 
 import { useEffect, useState, useMemo } from "react";
@@ -22,6 +24,7 @@ import "./ComputerLab.css";
 
 // Individual Computing Lab page
 export default function ComputerLab({
+  settings,
   params,
   navigate,
   cameras,
@@ -249,13 +252,15 @@ const simulationStats = useMemo(() =>
 );
 
   // Find selected virtual computer
- const selectedDevice = simulatedLab?.nodes.find(
+ const displayed = useMemo(() => displayDevices(simulatedLab?.nodes ?? [], settings.records),
+   [simulatedLab, settings.records]);
+ const selectedDevice = displayed.find(
   device => device.id === selectedId
 );
 
 
   // Search by computer name or IP address
-  const filteredDevices = (simulatedLab?.nodes ?? []).filter(
+  const filteredDevices = displayed.filter(
     device =>
 
       device.name.toLowerCase().includes(
@@ -450,6 +455,7 @@ label === "Reachable Computers"
   inspector={selectedDevice && (
 
     <DeviceInfo
+      settings={settings}
       device={selectedDevice}
       links={simulatedLab.links}
     />
@@ -530,7 +536,7 @@ label === "Reachable Computers"
 
     <ComputerLabScene
 
-      nodes={simulatedLab.nodes}
+      nodes={displayed}
 
       links={simulatedLab.links}
 
@@ -556,7 +562,7 @@ label === "Reachable Computers"
                 Device details <span aria-hidden="true">{expanded ? "−" : "+"}</span>
               </button>
               <div id="pc-info" hidden={!expanded}>
-                {selectedDevice ? <DeviceInfo device={selectedDevice}links={simulatedLab.links} /> :
+                {selectedDevice ? <DeviceInfo settings={settings} device={selectedDevice} links={simulatedLab.links} /> :
                   <p>Select a computer or the access switch in the room or inventory.</p>}
               </div>
             </aside>
@@ -579,7 +585,7 @@ label === "Reachable Computers"
 
 }
 
-function DeviceInfo({ device, links }) {
+function DeviceInfo({ device, links, settings }) {
   const count = links.filter(link => link.target === device.id || link.source === device.id).length;
   const mask = device.subnet_mask?.split(".").map(Number);
   const subnet = mask && device.ip
@@ -609,6 +615,7 @@ function DeviceInfo({ device, links }) {
   return <div className="twin-info">
     <h3>{device.name}</h3>
     <small>SIMULATION</small>
+    <ConfigurationAction device={device} settings={settings} />
     <dl>{fields.map(([label,value]) => (
       <div key={label}><dt>{label}</dt>
        <dd
