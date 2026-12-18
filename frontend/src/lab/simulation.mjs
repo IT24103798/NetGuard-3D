@@ -1,3 +1,4 @@
+import { initialRecords, failureAction, resetRecords } from "./failureHistory.mjs";
 
 /*
  * NetGuard 3D - Campus Simulation Engine
@@ -23,6 +24,7 @@ export function initialSimulation(
     workload: "normal",
 
     failedDevices: [],
+    ...initialRecords(),
 
     epoch: 0
 
@@ -91,69 +93,8 @@ export function simulationReducer(state, action) {
       };
 
 
-    // Simulate a virtual device failure
-    case "fail-device":
-
-      if (
-        typeof action.deviceId !== "string" ||
-        !action.deviceId.trim() ||
-        state.failedDevices.includes(action.deviceId)
-      ) {
-        return state;
-      }
-
-      return {
-
-        ...state,
-
-        failedDevices: [
-          ...state.failedDevices,
-          action.deviceId
-        ]
-
-      };
-
-
-    // Restore a failed virtual device
-    case "restore-device":
-
-      return {
-
-        ...state,
-
-        failedDevices: state.failedDevices.filter(
-          id => id !== action.deviceId
-        )
-
-      };
-
-
-    // Restore every virtual device
-    case "restore-all":
-
-      return {
-        ...state,
-        failedDevices: []
-      };
-
-
-    // Reset simulation settings
-    case "reset":
-
-      return {
-
-        ...initialSimulation(),
-
-        running: false,
-
-        epoch: state.epoch + 1
-
-      };
-
-
-    default:
-
-      return state;
+    case "reset": return resetRecords(state,action,initialSimulation());
+    default: return failureAction(state,action);
 
   }
 

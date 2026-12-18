@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 
 import {
-  advanceTime,
+
   getMarkerCount,
   markerProgress
 } from "./simulation.mjs";
@@ -145,24 +145,18 @@ export default function SimulationMarkers({
 
 }) {
 
-  const clock = useRef(0);
-
-
-  // Update simulation clock before moving markers
+  // Interpolate between shared samples without accumulating a second timeline.
+  const clock = useRef(simulation.time);
+  const sample = useRef(simulation.time);
   useFrame((_, delta) => {
-
-    clock.current = advanceTime(
-
-      clock.current,
-
-      delta,
-
-      simulation
-
-    );
-
+    if (sample.current !== simulation.time || !simulation.running) {
+      sample.current = simulation.time;
+      clock.current = simulation.time;
+    } else {
+      clock.current = Math.min(clock.current + delta * simulation.speed,
+        simulation.time + 0.25 * simulation.speed);
+    }
   }, -1);
-
 
   const nodeMap = useMemo(() => {
 

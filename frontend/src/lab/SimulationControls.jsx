@@ -453,14 +453,14 @@ export default function SimulationControls({
             </div>
 
             <div className="simulation-stat">
-              <span>Active Links</span>
+              <span>Available Links</span>
               <strong>
                 {stats.activeLinks}
               </strong>
             </div>
 
             <div className="simulation-stat">
-              <span>Inactive Links</span>
+              <span>Unavailable Links</span>
               <strong>
                 {stats.inactiveLinks}
               </strong>

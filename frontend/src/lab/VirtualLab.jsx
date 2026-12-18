@@ -1,3 +1,4 @@
+import FailureScenarioPanel from "./FailureScenarioPanel";
 import { SceneFrame } from "./SceneTools";
 import { zones } from "./zones";
 
@@ -41,17 +42,7 @@ export default function VirtualLab({
     nodes: [],
     links: []
   });
-  // Virtual traffic simulation clock
-// Virtual traffic clock with reset tracking
-const [trafficClock, setTrafficClock] = useState(() => ({
-  epoch: simulation.epoch,
-  time: 0
-}));
-
-const trafficTime =
-  trafficClock.epoch === simulation.epoch
-    ? trafficClock.time
-    : 0;
+  const trafficTime = simulation.time;
 
 // Store the currently selected network link
 const [selectedLinkId, setSelectedLinkId] =
@@ -149,43 +140,6 @@ function handleLinkSelect(linkId) {
     };
 
   }, []);
-
-  // Reset traffic clock when simulation is reset
-
-
-
-// Update virtual traffic time
-
-// Update virtual traffic time
-useEffect(() => {
-
-  if (!simulation.running) return;
-
-  const interval = setInterval(() => {
-
-    setTrafficClock(previous => ({
-
-      epoch: simulation.epoch,
-
-      time:
-        previous.epoch === simulation.epoch
-
-          ? previous.time + simulation.speed
-
-          : simulation.speed
-
-    }));
-
-  }, 1000);
-
-  return () => clearInterval(interval);
-
-}, [
-  simulation.running,
-  simulation.speed,
-  simulation.epoch
-]);
-
 
   // Calculate current virtual campus connectivity
 
@@ -339,6 +293,12 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
   devices={simulatedTopology.nodes}
   stats={simulationStats}
 />
+<FailureScenarioPanel simulation={simulation} dispatch={dispatchSimulation} selected={selectedId}
+  select={id=>{
+    setSelectedLinkId(null);
+    show("All",true,id,true);
+    requestAnimationFrame(()=>document.querySelector(".lab-scene")?.scrollIntoView({block:"center"}));
+  }}/>
 {/* Live virtual network performance */}
 
 <TrafficStatistics
@@ -366,9 +326,9 @@ const filteredDevices = simulatedTopology.nodes.filter(device => {
 
   ["Network Links", stats?.total_links],
 
-  ["Active Links", simulationStats.activeLinks],
+  ["Available Links", simulationStats.activeLinks],
 
-  ["Inactive Links", simulationStats.inactiveLinks],
+  ["Unavailable Links", simulationStats.inactiveLinks],
 
   ["Total PCs", stats?.total_pcs],
 
