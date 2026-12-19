@@ -81,4 +81,10 @@ Choose **Network Analytics** in the sidebar or open `?mode=analytics`. The simul
 
 Use the existing startup commands and open [Resource Monitor](http://127.0.0.1:5173/?mode=resources). Keep FastAPI on loopback and the frontend on port 5173 using localhost or 127.0.0.1. The API requires the approved browser Origin. Opening the API directly in the address bar may return 403.
 
-REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and network rates. Capacity uses GiB and transfer rates use Mbps. Interfaces follow the existing monitored endpoint selection. N/A means unavailable. An outage keeps the last reading visible and marks it stale after ten seconds. Reconnection is automatic, or choose Retry now. Resource notices are informational. The Virtual Computing Lab resource view is planned for Phase 18.3.
+REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and network rates. Capacity uses GiB and transfer rates use Mbps. Interfaces follow the existing monitored endpoint selection. N/A means unavailable. An outage keeps the last reading visible and marks it stale after ten seconds. Reconnection is automatic, or choose Retry now. Resource notices are informational.
+
+### Resource Monitor — Virtual Computing Lab
+
+Choose Resource Monitor → [Virtual Computing Lab](http://127.0.0.1:5173/?mode=resources&tab=lab) (SIMULATION DATA). Select Normal or High independently of network workload. Select a virtual PC and apply 0–16 GiB in half-GiB steps. Clear override restores automatic demand for that PC. Try 14 GiB to see 8 GiB RAM, 4 GiB swap and 2 GiB unallocated. Search the inventory by name, ID or virtual IP and expand a name for details.
+
+Start the simulation to collect up to 300 observations at two-second simulated intervals. Pause freezes sampling while allowing manual edits. Reset clears temporary failures, resource history and overrides and returns to Normal. Refresh starts a fresh session. Saved device settings survive both. Disconnected PCs can compute. Suspended PCs keep their storage and overrides but release modeled RAM and swap.

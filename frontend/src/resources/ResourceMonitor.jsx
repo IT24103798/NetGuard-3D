@@ -1,17 +1,19 @@
 import LocalSystem from "./LocalSystem";
+import VirtualResources from "./VirtualResources";
 import "./Resources.css";
 
-export default function ResourceMonitor() {
+export default function ResourceMonitor({lab, resources, simulation, dispatch, records}) {
   return <main className="resources">
     <div className="rs-heading">
       <h1>Resource Monitor</h1>
-      <span className="ng-caption">REAL LOCAL DATA</span>
+      <span className="ng-caption">{lab ? "SIMULATION DATA" : "REAL LOCAL DATA"}</span>
     </div>
-    <p>Measurements from the computer running the FastAPI backend.</p>
-    <div className="rs-tabs">
-      <strong>Local System</strong>
-      <button disabled>Virtual Computing Lab · Planned for Phase 18.3</button>
-    </div>
-    <LocalSystem/>
+    <p>{lab ? "Modeled hardware and usage for the university’s Computing Lab." :
+      "Measurements from the computer running the FastAPI backend."}</p>
+    <nav className="rs-tabs" aria-label="Resource views">
+      <a href="?mode=resources" aria-current={!lab ? "page" : undefined}>Local System</a>
+      <a href="?mode=resources&tab=lab" aria-current={lab ? "page" : undefined}>Virtual Computing Lab</a>
+    </nav>
+    {lab ? <VirtualResources resources={resources} simulation={simulation} dispatch={dispatch} records={records}/> : <LocalSystem/>}
   </main>;
 }

@@ -399,13 +399,14 @@ function App() {
   const mode = url.searchParams.get("mode");
   const [cameras] = useState(() => new Map());
 
-  const [{simulation, history}, reduceSimulation] = useAnalyticsHistory();
+  const [{simulation, history, resources}, reduceSimulation] = useAnalyticsHistory();
 
   function dispatchSimulation(action) {
     reduceSimulation({...action, records:settings.records, timestamp: Date.now()});
   }
 
-  const virtual = mode === "lab" || mode === "computers" || mode === "analytics";
+  const resourceLab = mode === "resources" && url.searchParams.get("tab") === "lab";
+  const virtual = mode === "lab" || mode === "computers" || mode === "analytics" || resourceLab;
   const settings = useConfigurations(virtual);
 
   useEffect(() => {
@@ -446,7 +447,8 @@ return (
       Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
       <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>
     </div>}
-    {mode === "resources" && <ResourceMonitor />}
+    {mode === "resources" && <ResourceMonitor resources={resources} lab={resourceLab} simulation={simulation}
+      dispatch={dispatchSimulation} records={settings.records}/>}
     {mode === "analytics" && (
       <NetworkAnalytics records={settings.records} snapshot={buildAnalyticsSnapshot(simulation, settings.records)} history={history} simulation={simulation} dispatch={dispatchSimulation} />
     )}
