@@ -87,6 +87,25 @@ test("shared clock skips missing buckets, paused edits never rewrite observation
   assert.equal(s.history[1].workload,"normal");
 });
 
+test("timed PC recovery restores manual demand on the shared accelerated clock",()=>{
+  const configured = set(start(),14);
+  const failed = run(configured,"fail-device",{deviceId:first,duration:5});
+  const fast = run(failed,"speed",{value:2});
+  const before = tick(fast,2);
+  assert.equal(pc(before).requestedBytes,0);
+  assert.equal(pc(before).manualGiB,14);
+  assert.equal(before.resources.history.at(-1).active,39);
+  const recovered = tick(before,0.5);
+  assert.equal(recovered.simulation.time,5);
+  assert.equal(pc(recovered).requestedBytes,14*GiB);
+  assert.equal(pc(recovered).unallocatedBytes,2*GiB);
+  const sampled = tick(recovered,0.5);
+  const latest = sampled.resources.history.at(-1);
+  assert.deepEqual([latest.active,latest.reachable,latest.unallocatedGiB],[40,40,2]);
+  assert.equal(latest.timestamp,sampled.history.at(-1).timestamp);
+  assert.deepEqual(sampled.resources.history.map(row=>row.elapsedSeconds),[4,6]);
+});
+
 test("retain only the latest 300 observations",()=>{
   let s=start();
   for(let i=0;i<302;i++) s=tick(s);

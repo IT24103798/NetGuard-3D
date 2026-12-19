@@ -734,3 +734,11 @@ Choose Resource Monitor → Virtual Computing Lab (SIMULATION DATA). Select Norm
 Start the simulation to collect up to 300 observations at two-second simulated intervals. Pause freezes sampling while allowing manual edits. Reset clears temporary failures, resource history and overrides and returns to Normal. Refresh starts a fresh session. Saved device settings survive both. Disconnected PCs can compute. Suspended PCs keep their storage and overrides but release modeled RAM and swap.
 
 Set PC-02 to 4 GiB before clearing PC-01 and verify PC-02 stays at 4 GiB. Fail the lab switch in Virtual University and compare activity with reachability. Restore the switch, fail PC-01 in the Computing Lab and restore it to verify its override returns.
+
+## Phase 18.5 — Final verification and handover (19 December 2026)
+
+Phase 18 is complete. [Resource monitoring and virtual memory](documentation/PHASE_18_RESOURCE_MONITORING.md) documents the API, formulas, regression matrix, setup and handover. Before Phase 18.5 publication, GitHub branch Kavindu pointed to ed14e69 (Phase 18.4), with parent fcf5b6a (Phase 18.3).
+
+Added a timed recovery regression in frontend/tests/resourceSession.test.mjs. At 2× speed PC-01 resumes a retained 14 GiB override after five simulated seconds. All 123 backend and 181 frontend tests passed (304 total, zero failed or skipped). Lint was clean and the production build succeeded. No application fixes required.
+
+Headless Edge and live loopback FastAPI used isolated databases. Both monitoring workers ran together. Automatic reconnect succeeded after the expected connection refusal. Navigation, analytics, 3D drag and zoom, failure states, configuration retention, resource charts and session controls were checked. Resource layouts were sampled at 375 and 1440 px. Physical mobile and native fullscreen remain unverified in this pass. Track bundle size, Three.js Clock and Starlette TestClient warnings for Phase 21.
