@@ -46,13 +46,22 @@
 .vr-controls { padding: 18px 0; }
 .vr-controls strong { color: #eef6ff; min-width: 125px; }
 .vr-controls span { margin-left: auto; }
-.vr-controls button, .vr-controls select, .vr-search input {
+.vr-controls button, .vr-controls select, .vr-controls input, .vr-search input {
   width: auto; max-width: 100%; margin: 0; padding: 9px 12px; color: #eef6ff;
   background: #142b43; border: 1px solid #345370; border-radius: 7px;
 }
 .vr-controls button, .vr-controls select, .vr-scroll summary { cursor: pointer; }
 .vr-controls button:first-of-type { background: var(--cyan); color: #071120; font-weight: 700; }
 .vr-grid { grid-template-columns: repeat(auto-fit,minmax(min(197px,100%),1fr)); }
+.vr-columns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; line-height: 1.7; }
+.vr-columns article { min-width: 0; }
+.vr-memory progress { display: block; width: 100%; accent-color: var(--cyan); }
+.vr-memory progress[aria-label="Swap usage"] { accent-color: #ffc47a; }
+.vr-memory label, .vr-memory select { max-width: 100%; min-width: 0; }
+.vr-memory input { width: 95px; }
+.vr-memory button:disabled { opacity: .55; cursor: default; }
+.resources .vr-warning, .vr-memory [role=alert] { color: #ffc47a; }
+@media (max-width: 1100px) { .vr-columns { grid-template-columns: minmax(0,1fr); } }
 .vr-grid article { padding: 14px; }
 .vr-grid strong { font-size: 25px; }
 .vr-grid dl { font-size: 13px; }

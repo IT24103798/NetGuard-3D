@@ -85,4 +85,6 @@ REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and ne
 
 ### Resource Monitor — Virtual Computing Lab
 
-Choose [Virtual Computing Lab](http://127.0.0.1:5173/?mode=resources&tab=lab) for SIMULATION DATA. Search by name, ID or virtual IP and expand a PC name to inspect its memory allocation. The 40 PCs use the Normal resource profile. Speed, pause and reset affect the shared campus simulation. Reset clears temporary failures and preserves saved configurations. A disconnected PC can continue computing. Suspended PCs release modeled RAM and swap while keeping stored usage.
+Choose Resource Monitor → [Virtual Computing Lab](http://127.0.0.1:5173/?mode=resources&tab=lab) (SIMULATION DATA). Select Normal or High independently of network workload. Select a virtual PC and apply 0–16 GiB in half-GiB steps. Clear override restores automatic demand for that PC. Try 14 GiB to see 8 GiB RAM, 4 GiB swap and 2 GiB unallocated. Search the inventory by name, ID or virtual IP and expand a name for details.
+
+Start the simulation to collect up to 300 observations at two-second simulated intervals. Pause freezes sampling while allowing manual edits. Reset clears temporary failures, resource history and overrides and returns to Normal. Refresh starts a fresh session. Saved device settings survive both. Disconnected PCs can compute. Suspended PCs keep their storage and overrides but release modeled RAM and swap.

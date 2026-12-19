@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { labInventory, labResources, searchDevices } from "./resourceModel.mjs";
 import { gib, percent } from "./localResources.mjs";
 
+import MemoryPanel from "./MemoryPanel";
+import ResourceCharts from "./ResourceCharts";
+
 function Summary({lab}) {
   const capacity = bytes => (bytes / 2 ** 30).toLocaleString("en-US") + " GiB";
   const cards = [
@@ -24,11 +27,11 @@ function Summary({lab}) {
   </section>;
 }
 
-export default function VirtualResources({simulation, dispatch, records}) {
+export default function VirtualResources({resources, simulation, dispatch, records}) {
   const [query,setQuery] = useState("");
   const {time, speed, running, failedDevices} = simulation;
   const nodes = useMemo(() => labInventory(failedDevices, records), [failedDevices, records]);
-  const lab = labResources(nodes, time);
+  const lab = labResources(nodes, time, resources.workload, resources.overrides);
   const rows = searchDevices(lab.devices, query);
   return <>
     <div className="vr-controls">
@@ -41,11 +44,17 @@ export default function VirtualResources({simulation, dispatch, records}) {
         dispatch({type:"speed",value:Number(event.target.value)})}>
         {[0.5,1,2,3,5].map(n => <option key={n} value={n}>{n}×</option>)}
       </select></label>
-      <span>Resource workload · Normal</span>
+      <label>Resource workload <select value={resources.workload}
+        onChange={event=>dispatch({type:"resourceWorkload", value:event.target.value})}>
+        <option value="normal">Normal</option><option value="high">High</option>
+      </select></label>
     </div>
     <Summary lab={lab}/>
     <p>{gib(lab.memoryBytes)} installed RAM + swap. Suspended PCs release RAM and swap but retain storage.
       {" "}Disconnected PCs can continue computing.</p>
+    <p className="vr-warning">{lab.warningCount} PCs with resource warnings · {gib(lab.unallocatedBytes)} unallocated</p>
+    <MemoryPanel lab={lab} dispatch={dispatch} epoch={simulation.epoch}/>
+    <ResourceCharts history={resources.history}/>
     <section className="rs-interfaces">
       <div className="vr-search">
         <h2>Computing Lab · {rows.length} of {lab.total} PCs</h2>
@@ -65,7 +74,8 @@ export default function VirtualResources({simulation, dispatch, records}) {
                 <small>RAM utilization {percent(pc.ramPercent)}</small>
                 <small>Unallocated {gib(pc.unallocatedBytes)}</small>
               </details>
-              <small>{pc.id}</small>
+              <small>{pc.id}{pc.manualGiB !== null && " · Manual"}</small>
+              {pc.warnings.map(message=><small className="vr-warning" key={message}>{message}</small>)}
             </th>
             <td>{pc.ip ?? "N/A"}<small>VLAN {pc.vlan ?? "N/A"}</small></td>
             <td>{percent(pc.cpuPercent)}</td>

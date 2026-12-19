@@ -706,4 +706,31 @@ deviceAvailable controls computation. Administrative disablement and direct devi
 3. In Virtual University fail com-lab-switch. Check that all PCs still compute. Reset, enter the Computing Lab and simulate a failure on PC-01. Confirm 39 active PCs and unchanged storage. Reset again.
 4. Only with an isolated database, rename and disable one PC. Verify the name and suspension survive reload and reset. Return to Local System and verify new timestamps.
 
-Memory forms, resource workload controls, manual overrides, advanced warnings and resource history are deferred. Phase 18.4 has not started.
+At the end of Phase 18.3, resource controls and history remained pending.
+
+## Phase 18.4 — Virtual memory, workloads, warnings and history (completed)
+
+Normal uses 15–45% CPU and 2–5 GiB automatic demand. High uses 65–95% and 7–11 GiB. Network workload remains independent. All 40 canonical PCs support independent session overrides including zero. A 4, 8, 10, 12, 14 or 16 GiB request uses respectively 4, 8, 8, 8, 8 or 8 GiB RAM and 0, 0, 2, 4, 4 or 4 GiB swap. Only the last two leave shortfalls of 2 and 4 GiB. This is numeric accounting without physical allocation or OS paging.
+
+Warnings count each affected PC once. Active CPU ≥90%, RAM ≥85%, positive swap and positive shortfall trigger pressure indicators. Storage ≥90% applies independently. Fixed storage stays below that threshold, so its boundary was tested synthetically. Device recovery reactivates retained overrides.
+
+The application session samples alongside network analytics on eligible shared ticks. Each simulation observation includes UTC time, epoch, elapsed seconds, workload, active and reachable counts, mean active CPU (null if none), used RAM, swap and shortfall. Charts leave gaps across skipped intervals. Navigation preserves history. Local System uses its own measurements and does not advance simulation time.
+
+### Files
+
+- Added frontend/src/analytics/simulationSession.mjs, frontend/src/resources/{resourceHistory.mjs, MemoryPanel.jsx, ResourceCharts.jsx} and frontend/tests/resourceSession.test.mjs.
+- Updated frontend/src/App.jsx, frontend/src/analytics/useAnalyticsHistory.js, frontend/src/resources/{resourceModel.mjs, ResourceMonitor.jsx, VirtualResources.jsx, Resources.css}, SETUP_GUIDE.md and KAVINDU_CSNE_PROGRESS.md.
+
+### Validation
+
+Baseline 123 backend and 166 frontend passed. Final 123 backend and 180 frontend passed (303 total, zero failures). Lint exited cleanly. Vite production build passed in a temporary output directory with a large chunk warning. Backend reported a Starlette TestClient deprecation.
+
+Headless Edge on loopback with temporary SQLite and the unrelated monitoring service mocked verified workload switching, PC-01 at 10 and 14 GiB, bars and warnings, independent PC-02 allocation after clearing PC-01, three charts, pause/resume, reset, Local System navigation and layout widths 375 and 1440. Analytics displayed 105/105 reachable. Campus and lab failure controls showed 40 active and zero reachable after switch failure, 39 active and reachable after PC-01 failure. A saved disabled PC survived reload and reset. No browser console errors. Three.js warned about deprecated Clock. These were smoke checks, without exhaustive 3D or cross-browser testing.
+
+### Manual checks
+
+Choose Resource Monitor → Virtual Computing Lab (SIMULATION DATA). Select Normal or High independently of network workload. Select a virtual PC and apply 0–16 GiB in half-GiB steps. Clear override restores automatic demand for that PC. Try 14 GiB to see 8 GiB RAM, 4 GiB swap and 2 GiB unallocated. Search the inventory by name, ID or virtual IP and expand a name for details.
+
+Start the simulation to collect up to 300 observations at two-second simulated intervals. Pause freezes sampling while allowing manual edits. Reset clears temporary failures, resource history and overrides and returns to Normal. Refresh starts a fresh session. Saved device settings survive both. Disconnected PCs can compute. Suspended PCs keep their storage and overrides but release modeled RAM and swap.
+
+Set PC-02 to 4 GiB before clearing PC-01 and verify PC-02 stays at 4 GiB. Fail the lab switch in Virtual University and compare activity with reachability. Restore the switch, fail PC-01 in the Computing Lab and restore it to verify its override returns.

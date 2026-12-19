@@ -29,7 +29,23 @@ const profiles = {
   high: {cpuMin:65, cpuRange:30, memoryMin:7, memoryRange:4}
 };
 
-export function labResources(nodes, time, workload = "normal") {
+export function validDemand(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 16 && Number.isInteger(value * 2);
+}
+
+export function resourceWarnings(pc) {
+  const warnings = [];
+  if (pc.active) {
+    if (pc.cpuPercent >= 90) warnings.push("High CPU");
+    if (pc.ramPercent >= 85) warnings.push("High RAM");
+    if (pc.swapUsedBytes > 0) warnings.push("Swap in use");
+    if (pc.unallocatedBytes > 0) warnings.push("Insufficient modeled memory");
+  }
+  if (pc.storageUsedBytes >= pc.storageBytes * 0.9) warnings.push("Low storage");
+  return warnings;
+}
+
+export function labResources(nodes, time, workload = "normal", overrides = {}) {
   if (!Object.hasOwn(profiles, workload) || !Number.isFinite(time) || time < 0) {
     throw new RangeError("Invalid resource profile or simulation time");
   }
@@ -39,9 +55,12 @@ export function labResources(nodes, time, workload = "normal") {
     const factor = (1 + Math.sin(time / 15 + index)) / 2;
     // A missing network path does not stop local computation.
     const active = node.deviceAvailable;
-    const demand = active ? profile.memoryMin + profile.memoryRange * factor : 0;
-    const memory = allocateMemory(Math.round(demand * 1024) / 1024);
-    return {
+    const automaticGiB = Math.round((profile.memoryMin + profile.memoryRange * factor) * 1024) / 1024;
+    const manualGiB = overrides[node.id] ?? null;
+    if (manualGiB !== null && !validDemand(manualGiB)) throw new RangeError("Invalid manual demand");
+    const memory = allocateMemory(active ? manualGiB ?? automaticGiB : 0);
+    const pc = {
+      manualGiB, automaticGiB,
       source:"simulation", id:node.id, name:node.name, ip:node.ip, vlan:node.vlan,
       active, reachable:node.networkReachable, reason:node.reason,
       ...hardware, ...memory,
@@ -49,6 +68,7 @@ export function labResources(nodes, time, workload = "normal") {
       ramPercent:100 * memory.ramUsedBytes / hardware.ramBytes,
       storageUsedBytes:(48 + 4 * (index - 1)) * GiB
     };
+    return {...pc, warnings:resourceWarnings(pc)};
   });
 
   const sum = key => devices.reduce((total, pc) => total + pc[key], 0);
@@ -57,6 +77,8 @@ export function labResources(nodes, time, workload = "normal") {
   const ramUsedBytes = sum("ramUsedBytes");
   return {
     source:"simulation", workload, devices, total:devices.length, active,
+    warningCount:devices.filter(pc => pc.warnings.length).length,
+    unallocatedBytes:sum("unallocatedBytes"),
     reachable:devices.filter(pc => pc.reachable).length,
     cores:sum("cores"), activeCores:active * hardware.cores,
     ramBytes:sum("ramBytes"), swapBytes:sum("swapBytes"),
