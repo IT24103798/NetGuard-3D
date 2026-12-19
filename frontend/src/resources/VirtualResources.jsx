@@ -27,7 +27,7 @@ function Summary({lab}) {
   </section>;
 }
 
-export default function VirtualResources({resources, simulation, dispatch, records}) {
+export default function VirtualResources({pc, onSelectPC, resources, simulation, dispatch, records}) {
   const [query,setQuery] = useState("");
   const {time, speed, running, failedDevices} = simulation;
   const nodes = useMemo(() => labInventory(failedDevices, records), [failedDevices, records]);
@@ -53,7 +53,7 @@ export default function VirtualResources({resources, simulation, dispatch, recor
     <p>{gib(lab.memoryBytes)} installed RAM + swap. Suspended PCs release RAM and swap but retain storage.
       {" "}Disconnected PCs can continue computing.</p>
     <p className="vr-warning">{lab.warningCount} PCs with resource warnings · {gib(lab.unallocatedBytes)} unallocated</p>
-    <MemoryPanel lab={lab} dispatch={dispatch} epoch={simulation.epoch}/>
+    <MemoryPanel selection={pc} onSelectPC={onSelectPC} lab={lab} dispatch={dispatch} epoch={simulation.epoch}/>
     <ResourceCharts history={resources.history}/>
     <section className="rs-interfaces">
       <div className="vr-search">

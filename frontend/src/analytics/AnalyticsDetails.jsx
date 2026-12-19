@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts";
 import { activityRows, facultyRows, filterRows, inventory } from "./breakdowns.mjs";
 
@@ -48,7 +48,7 @@ function Identity({node}) {
 
 function Status({row}) {
   return <span className={row.reachable ? "an-online" : "an-offline"}>
-    {row.reachable ? "Reachable" : "Unavailable"}
+    {row.reachable ? "Reachable" : "Unreachable"}
     {row.reason !== "Online" && <small>{row.reason}</small>}
   </span>;
 }
@@ -79,12 +79,17 @@ function LinkCells({row}) {
   </>;
 }
 
-const deviceHead = ["Device","Type / zone","Virtual IP","Availability","Demand (Mbps)","Throughput (Mbps)"];
+const deviceHead = ["Device","Type / zone","Virtual IP","Core Reachability","Demand (Mbps)","Throughput (Mbps)"];
 const linkHead = ["Source","Destination","Capacity (Mbps)","Demand (Mbps)","Throughput (Mbps)",
-  "Utilization (%)","Latency (ms)","Loss (%)","Availability","Congestion"];
+  "Utilization (%)","Latency (ms)","Loss (%)","Core Reachability","Congestion"];
 
-function ActivityTable({rows, links = false}) {
-  const [filters,setFilters] = useState({});
+function ActivityTable({rows, links = false, pc}) {
+  const [filters,setFilters] = useState(() => pc ? {query:pc.id} : {});
+  const section = useRef(null);
+  const selectedId = pc?.id;
+  useEffect(() => {
+    if (selectedId) section.current.scrollIntoView({block:"center"});
+  }, [selectedId]);
   const shown = filterRows(rows, filters);
   const title = links ? "Network Link Performance" : "Device Activity";
   const options = key => [...new Set(rows.map(r => r[key]))].sort().map(v => [v,v]);
@@ -93,19 +98,20 @@ function ActivityTable({rows, links = false}) {
   if (links) sort.push(["utilizationPercent","Highest utilization"]);
   const choices = [
     ["zone",links ? "All destination zones" : "All zones",options("zone")],
-    ["availability","All availability",[["reachable","Reachable"],["offline","Unavailable"]]],
+    ["availability","Core Reachability (all)",[["reachable","Reachable"],["offline","Unreachable"]]],
     links ? ["congestion","All congestion levels",["normal","moderate","congested"].map(v => [v,v])]
       : ["kind","All device types",options("kind")],
     ["sort","Topology order",sort]
   ];
-  return <section className="an-detail" aria-label={title}>
+  return <section ref={section} className="an-detail" aria-label={title}>
     <div className="an-heading"><h2>{title}</h2><span>{shown.length} of {rows.length}</span></div>
+    {pc && <a className="pc-return" href={pc.room}>Return to Computing Lab · {pc.id}</a>}
     <p>{links ? "Logical campus links · Search either end of a link." :
       "Estimated simulation allocations · Reachable lab PCs share their group traffic equally. Infrastructure rows show attached links."}</p>
     <div className="an-filters">
       <input type="search" aria-label={title + " search"} placeholder="Name, virtual IP or ID"
         value={filters.query ?? ""} onChange={update("query")}/>
-      {choices.map(([key,label,items]) => <select key={key} aria-label={title + " " + key}
+      {choices.map(([key,label,items]) => <select key={key} aria-label={title + " " + (key === "availability" ? "Core Reachability" : key)}
         value={filters[key] ?? ""} onChange={update(key)}>
         <option value="">{label}</option>
         {items.map(([value,text]) => <option key={value} value={value}>{text}</option>)}
@@ -115,7 +121,8 @@ function ActivityTable({rows, links = false}) {
     {shown.length ? <div className="an-scroll" tabIndex={0} role="region" aria-label={title + " table"}>
       <table aria-label={title}>
         <thead><tr>{(links ? linkHead : deviceHead).map(text => <th key={text} scope="col">{text}</th>)}</tr></thead>
-        <tbody>{shown.map(row => <tr key={links ? row.source + ">" + row.target : row.id}>
+        <tbody>{shown.map(row => <tr aria-current={selectedId && row.id === selectedId ? "true" : undefined}
+          key={links ? row.source + ">" + row.target : row.id}>
           {links ? <LinkCells row={row}/> : <DeviceCells row={row}/>}
         </tr>)}</tbody>
       </table>
@@ -123,12 +130,12 @@ function ActivityTable({rows, links = false}) {
   </section>;
 }
 
-export default function AnalyticsDetails({snapshot, failures, records}) {
+export default function AnalyticsDetails({pc, snapshot, failures, records}) {
   const nodes = useMemo(() => inventory(failures, records), [failures, records]);
   const rows = activityRows(snapshot, nodes);
   return <>
     <FacultyComparison rows={facultyRows(snapshot)}/>
-    <ActivityTable rows={rows.devices}/>
+    <ActivityTable key={pc?.id} pc={pc} rows={rows.devices}/>
     <ActivityTable rows={rows.links} links/>
   </>;
 }

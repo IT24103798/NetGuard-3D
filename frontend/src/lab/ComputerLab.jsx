@@ -1,8 +1,10 @@
+import { pcLinks } from "./pcNavigation.mjs";
 import { ConfigurationAction } from "./DeviceEditor";
 import { configuredGraph } from "./configuredTopology.mjs";
 import { SceneFrame } from "./SceneTools";
 
 import { useEffect, useState, useMemo } from "react";
+import { searchDevices } from "./deviceSearch.mjs";
 
 import {
   getComputerLab,
@@ -227,16 +229,7 @@ const simulationStats = useMemo(() =>
 );
 
 
-  // Search by computer name or IP address
-  const filteredDevices = displayed.filter(
-    device =>
-
-      device.name.toLowerCase().includes(
-        search.toLowerCase()
-      ) ||
-
-      (device.ip || "").includes(search)
-  );
+  const filteredDevices = searchDevices(displayed, search);
 
 
   return (
@@ -368,7 +361,7 @@ label === "Reachable Computers"
 
                 className="computer-search"
 
-                placeholder="Search PC or IP..."
+                placeholder="Name, virtual IP or ID"
 
                 value={search}
 
@@ -553,6 +546,7 @@ label === "Reachable Computers"
 }
 
 function DeviceInfo({ device, links, settings }) {
+  const pc = pcLinks(device.id);
   const count = links.filter(link => link.target === device.id || link.source === device.id).length;
   const mask = device.subnet_mask?.split(".").map(Number);
   const subnet = mask && device.ip
@@ -613,12 +607,11 @@ function DeviceInfo({ device, links, settings }) {
     ))}</dl>
     <h4>Network statistics</h4>
     <p>Logical links · {count}</p>
-    <p>Measured traffic · Not Available</p>
-    {device.type === "Workstation" && <>
-      <h4>Resources</h4>
-      <dl>{["CPU usage", "RAM usage", "Virtual memory", "Storage"].map(label =>
-        <div key={label}><dt>{label}</dt><dd>Not Available</dd></div>)}</dl>
-    </>}
+    {pc && <nav className="pc-links" aria-label="Simulated PC details">
+      <small>SIMULATION DATA</small>
+      <a href={pc.activity}>View Network Activity</a>
+      <a href={pc.resources}>View Resources</a>
+    </nav>}
     <h4>Cybersecurity</h4>
     <p>Coming Soon</p>
   </div>;

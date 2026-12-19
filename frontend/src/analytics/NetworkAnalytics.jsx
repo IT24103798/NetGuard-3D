@@ -4,7 +4,7 @@ import "./Analytics.css";
 
 const format = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
 
-export default function NetworkAnalytics({snapshot, records, history, simulation, dispatch}) {
+export default function NetworkAnalytics({pc, snapshot, records, history, simulation, dispatch}) {
   const {endpoint: e, diagnostics: d, availability: {wiredPCs: pcs}} = snapshot;
   const {running, time, speed, workload} = simulation;
   const cards = [
@@ -48,6 +48,6 @@ export default function NetworkAnalytics({snapshot, records, history, simulation
       </div>)}
     </dl>
     <AnalyticsCharts history={history}/>
-    <AnalyticsDetails snapshot={snapshot} failures={simulation.failedDevices} records={records}/>
+    <AnalyticsDetails pc={pc} snapshot={snapshot} failures={simulation.failedDevices} records={records}/>
   </main>;
 }

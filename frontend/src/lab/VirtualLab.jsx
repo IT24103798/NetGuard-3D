@@ -6,6 +6,7 @@ import { zones } from "./zones";
 
 
 import { useEffect, useState, useMemo } from "react";
+import { searchDevices } from "./deviceSearch.mjs";
 
 import LabScene from "./LabScene";
 
@@ -207,22 +208,7 @@ const selectedLink = trafficSnapshot.find(
   (node) => node.id === selectedId
 );
 
-  // Filter virtual devices by faculty and search text
-const filteredDevices = displayed.filter(device => {
-
-  const matchesZone =
-    activeZone === "All" ||
-    device.zone === activeZone;
-
-  const query = deviceSearch.toLowerCase();
-
-  const matchesSearch =
-    device.name.toLowerCase().includes(query) ||
-    (device.ip || "").includes(query);
-
-  return matchesZone && matchesSearch;
-
-});
+  const filteredDevices = searchDevices(displayed, deviceSearch, activeZone);
 
   return (
 
@@ -371,7 +357,7 @@ const filteredDevices = displayed.filter(device => {
 
 <input
   className="lab-search"
-  placeholder="Search name or IP..."
+  placeholder="Name, virtual IP or ID"
   value={deviceSearch}
   onChange={event => {
     setDeviceSearch(event.target.value);

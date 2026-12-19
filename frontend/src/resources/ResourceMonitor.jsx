@@ -2,7 +2,7 @@ import LocalSystem from "./LocalSystem";
 import VirtualResources from "./VirtualResources";
 import "./Resources.css";
 
-export default function ResourceMonitor({lab, resources, simulation, dispatch, records}) {
+export default function ResourceMonitor({pc, onSelectPC, lab, resources, simulation, dispatch, records}) {
   return <main className="resources">
     <div className="rs-heading">
       <h1>Resource Monitor</h1>
@@ -14,6 +14,6 @@ export default function ResourceMonitor({lab, resources, simulation, dispatch, r
       <a href="?mode=resources" aria-current={!lab ? "page" : undefined}>Local System</a>
       <a href="?mode=resources&tab=lab" aria-current={lab ? "page" : undefined}>Virtual Computing Lab</a>
     </nav>
-    {lab ? <VirtualResources resources={resources} simulation={simulation} dispatch={dispatch} records={records}/> : <LocalSystem/>}
+    {lab ? <VirtualResources pc={pc} onSelectPC={onSelectPC} resources={resources} simulation={simulation} dispatch={dispatch} records={records}/> : <LocalSystem/>}
   </main>;
 }

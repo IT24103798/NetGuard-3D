@@ -23,6 +23,10 @@
   color: #94a3b8;
 }
 
+.pc-links { display: grid; gap: 10px; margin: 14px 0; }
+.pc-links a, .pc-return { color: var(--cyan, #52e4ff); text-decoration: underline; text-underline-offset: 3px; }
+.pc-links a:hover, .pc-return:hover { color: white; }
+
 .computer-back-button {
   padding: 10px 15px;
   background: #123047;

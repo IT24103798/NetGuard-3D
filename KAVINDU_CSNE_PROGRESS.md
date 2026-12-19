@@ -742,3 +742,63 @@ Phase 18 is complete. [Resource monitoring and virtual memory](documentation/PHA
 Added a timed recovery regression in frontend/tests/resourceSession.test.mjs. At 2× speed PC-01 resumes a retained 14 GiB override after five simulated seconds. All 123 backend and 181 frontend tests passed (304 total, zero failed or skipped). Lint was clean and the production build succeeded. No application fixes required.
 
 Headless Edge and live loopback FastAPI used isolated databases. Both monitoring workers ran together. Automatic reconnect succeeded after the expected connection refusal. Navigation, analytics, 3D drag and zoom, failure states, configuration retention, resource charts and session controls were checked. Resource layouts were sampled at 375 and 1440 px. Physical mobile and native fullscreen remain unverified in this pass. Track bundle size, Three.js Clock and Starlette TestClient warnings for Phase 21.
+
+## Phase 19.1 — University Management inspection and planning
+
+Inspection complete. Only this progress log changed. No implementation, schema changes or publication. Paths below are relative to frontend/src.
+
+### Already implemented — retain unchanged
+
+- App.jsx and components/DashboardShell.jsx provide shared navigation. VirtualLab.jsx and ComputerLab.jsx under lab/ provide campus and logical views, Computing, Engineering, University Server Room and individual Computing Lab selection. Existing simulation controls cover start, pause, resume, speed, reset, traffic workload, failures and recovery.
+- lab/campus.json has 28 nodes and 27 logical links. Computing has 40 lab and 20 staff wired PCs. Engineering has 30 lab and 15 staff. Total 105. The five servers are counted separately. Wireless groups contribute traffic only to traffic metrics. The 67 analytics inventory rows replace the single com-lab-pcs aggregate with com-lab-pcs-01 through com-lab-pcs-40. The logical group link stays intact. Engineering and staff groups remain aggregated.
+- Campus and room inspectors expose name, stable ID, type, zone, virtual IP, VLAN where applicable, device availability and Core reachability. lab/DeviceEditor.jsx exposes administrative state and existing configuration, validation and restoration for editable devices. The lab aggregate reports member counts instead of an independent administrative setting.
+- analytics/AnalyticsDetails.jsx and breakdowns.mjs already provide faculty reachability, affected totals and traffic metrics, device and link activity, name/ID/IP search and zone, type and reachability filters. Per-PC demand and throughput are estimates shared among reachable lab PCs. No measured per-PC traffic exists.
+- resources/VirtualResources.jsx, MemoryPanel.jsx and resourceModel.mjs already provide ID/name/IP search, CPU, RAM, swap, storage, warnings, workload controls and per-PC memory overrides. Retain the shared simulation session, history and separate real Local System monitor.
+
+### Faculty verification
+
+Ran independent in-memory cases from healthy defaults through buildAnalyticsSnapshot, facultyRows and inventory. Columns show reachable counts except the final column, which counts computationally available lab PCs.
+
+| Scenario | Computing /60 | Engineering /45 | Servers /5 | Wired /105 | Active lab /40 |
+|---|---:|---:|---:|---:|---:|
+| Healthy | 60 | 45 | 5 | 105 | 40 |
+| PC-01 disabled | 59 | 45 | 5 | 104 | 39 |
+| PC-01 failed | 59 | 45 | 5 | 104 | 39 |
+| Computing lab switch failed | 20 | 45 | 5 | 65 | 40 |
+| Computing router failed | 0 | 45 | 5 | 45 | 40 |
+| Engineering lab switch failed | 60 | 15 | 5 | 75 | 40 |
+| Engineering router failed | 60 | 0 | 5 | 60 | 40 |
+| Server switch failed | 60 | 45 | 0 | 105 | 40 |
+| Core switch failed | 0 | 0 | 0 | 0 | 40 |
+
+Counts reconcile in every case. Faculty cards measure Core reachability. Upstream failure can leave all 40 lab PCs active. No change to faculty calculations is needed.
+
+### Minimum remaining scope
+
+**Implemented but needs improvement — proposed 19.2.** Campus and room inventory searches currently match name and IP. Include stable ID in these existing searches so renamed devices are easy to locate. Retain zone selection and existing analytics filters. Clarify the analytics device Availability label as Core reachability and keep the existing reason visible. Test renamed devices, zone filters, enabled but disconnected PCs and disabled PCs. Do not add another inventory.
+
+**Missing and essential — proposed 19.3.** The room inspector shows unavailable resource placeholders and no path to the selected workstation's simulated activity. Replace the placeholders with two in-app links to existing Network Analytics device activity and Virtual Computing Lab resources. Pass the canonical PC ID using the existing device query convention. Focus the matching activity row and select the same PC in MemoryPanel. Label traffic as estimated simulation data. Use the existing computers route with device ID for return navigation. Ignore invalid IDs safely. Verify PC-01 and PC-40, renamed and suspended devices, browser Back, pause, history and override continuity. Keep the editor in the room and preserve the cybersecurity placeholder.
+
+**Optional and unnecessary.** Separate management dashboard, duplicate charts or per-PC editors, more group expansion, new persistence or API routes, exports and real telemetry for virtual devices are outside the remaining scope.
+
+### Baseline and limits
+
+Backend 123 passed, frontend 181 passed, 304 total, zero failures or skips. Frontend lint exited cleanly with no diagnostics. Vite production build passed with 1,230 modules and temporary output outside the workspace. Existing Starlette TestClient deprecation and 1,849.78 kB JavaScript chunk warning remain. Verification used source inspection, automated suites and direct in-memory simulation checks. No new browser interaction pass was performed. Proposed navigation still requires browser acceptance testing after implementation.
+
+## Phase 19.2 — Device inventory and search improvements (complete locally)
+
+- Added frontend/src/lab/deviceSearch.mjs by extracting the existing resource search. frontend/src/resources/resourceModel.mjs re-exports the helper to preserve its existing interface. Updated frontend/src/lab/VirtualLab.jsx and frontend/src/lab/ComputerLab.jsx to match partial or full names, stable IDs and virtual IPs, ignoring case and surrounding whitespace. Both placeholders describe all fields. Clearing search restores the original inventory within the selected zone. Selection remains independent of filtering.
+- Updated frontend/src/analytics/AnalyticsDetails.jsx. Both Device Activity and Network Link Performance use Core Reachability for their headers and filters, with Reachable and Unreachable statuses and existing reasons. Link reachability requires an available link and both endpoints reachable from the Core. Administrative state, computational availability, resource warnings and all simulation calculations remain unchanged.
+- Added frontend/tests/deviceSearch.test.mjs with eight regression cases. Backend 123 passed, frontend 189 passed, 312 total, zero failures or skips. Frontend lint reported zero errors and warnings. Vite production build passed with 1,231 modules. Verified 28 campus nodes, 27 links, 105 wired PCs, 67 unique expanded inventory entries and 40 individual lab PCs.
+- Headless Edge with a temporary SQLite database verified partial ID matching, Engineering filtering, no matches, clearing search and selection retention. Renamed PC-01 to Design Desk in the isolated database and found it by mixed-case ID, partial name and IP. Clearing showed 41 room entries including the access switch. Both analytics headers and filter labels were verified. No browser errors.
+- Existing warnings remain for Starlette TestClient, Three.js Clock and the Vite JS chunk (1,849.69 kB). Browser checks covered desktop Edge only. Search stays within each view. Cross-view navigation remains deferred to Phase 19.3.
+
+## Phase 19.3 — Individual PC integration and final verification
+
+Phase 19 is complete locally. See [University management](documentation/PHASE_19_UNIVERSITY_MANAGEMENT.md) for routes, changed files, test evidence, architecture and limits. The Computing Lab inspector retains Configure Device and links to the existing simulated Device Activity and Virtual Computing Lab views. Both return to a stable PC ID. No new calculations, APIs, database tables or dependencies.
+
+Added pcNavigation.mjs and pcNavigation.test.mjs. App, ComputerLab, NetworkAnalytics, AnalyticsDetails, ResourceMonitor, VirtualResources and MemoryPanel carry the selection through existing navigation. ComputerLab.css and Analytics.css style links and the selected row.
+
+123 backend and 193 frontend tests passed (316 total, zero failed or skipped). Lint clean and production build successful. Temporary-database Edge checks verified PC-01 and PC-02 allocation independence, 8 GiB RAM and 2 GiB swap at 10 GiB demand, saved rename, pause, 2× speed, both High workloads and both histories. PC-40 retained upstream failure across navigation. Browser Back and invalid IDs passed. No console errors. Existing Three.js, Vite chunk and Starlette warnings remain. Desktop Edge only. Sessions reset on reload.
+
+Confirmed 28 nodes, 27 links, 105 wired PCs, 67 unique expanded entries and 40 lab PCs without aggregate duplication. No publication or Phase 20 work.

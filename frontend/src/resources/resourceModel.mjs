@@ -90,8 +90,4 @@ export function labResources(nodes, time, workload = "normal", overrides = {}) {
   };
 }
 
-export function searchDevices(devices, query) {
-  const term = query.trim().toLowerCase();
-  return devices.filter(pc => [pc.name, pc.id, pc.ip].some(value =>
-    value?.toLowerCase().includes(term)));
-}
+export { searchDevices } from "../lab/deviceSearch.mjs";

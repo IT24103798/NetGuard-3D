@@ -75,6 +75,7 @@
 }
 .an-scroll th { position: sticky; top: 0; background: #162c44; z-index: 1; }
 .an-scroll small { display: block; margin-top: 4px; font-size: 12px; }
+.an-scroll tr[aria-current="true"] td { background: #16394b; }
 .an-scroll tr:hover td { background: #132840; }
 .an-scroll .an-online, .an-scroll .an-normal { color: #53e5ce; }
 .an-scroll .an-moderate { color: #ffc47a; }

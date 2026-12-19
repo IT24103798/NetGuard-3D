@@ -1,3 +1,4 @@
+import { pcLinks } from "./lab/pcNavigation.mjs";
 import NetworkAnalytics from "./analytics/NetworkAnalytics";
 import ResourceMonitor from "./resources/ResourceMonitor";
 import { useAnalyticsHistory } from "./analytics/useAnalyticsHistory";
@@ -405,6 +406,7 @@ function App() {
     reduceSimulation({...action, records:settings.records, timestamp: Date.now()});
   }
 
+  const pc = pcLinks(url.searchParams.get("device"));
   const resourceLab = mode === "resources" && url.searchParams.get("tab") === "lab";
   const virtual = mode === "lab" || mode === "computers" || mode === "analytics" || resourceLab;
   const settings = useConfigurations(virtual);
@@ -447,10 +449,11 @@ return (
       Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
       <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>
     </div>}
-    {mode === "resources" && <ResourceMonitor resources={resources} lab={resourceLab} simulation={simulation}
+    {mode === "resources" && <ResourceMonitor pc={pc} onSelectPC={id => navigate(pcLinks(id).resources, true)}
+      resources={resources} lab={resourceLab} simulation={simulation}
       dispatch={dispatchSimulation} records={settings.records}/>}
     {mode === "analytics" && (
-      <NetworkAnalytics records={settings.records} snapshot={buildAnalyticsSnapshot(simulation, settings.records)} history={history} simulation={simulation} dispatch={dispatchSimulation} />
+      <NetworkAnalytics pc={pc} records={settings.records} snapshot={buildAnalyticsSnapshot(simulation, settings.records)} history={history} simulation={simulation} dispatch={dispatchSimulation} />
     )}
     {mode === "lab" && (
       <VirtualLab
