@@ -76,3 +76,9 @@ See [Phase 14](documentation/phase-14.md) and [hybrid setup](documentation/hybri
 ### Network Analytics
 
 Choose **Network Analytics** in the sidebar or open `?mode=analytics`. The simulation shares time, speed, workload and failures with Virtual University and Computing Lab. Start or resume to collect up to 300 samples at two simulated seconds per interval. Pause holds history. Reset clears the simulation and its charts. Refresh starts a new session. Saved device settings are preserved. If the backend is unavailable, the banner identifies cached settings or topology defaults. N/A indicates an unavailable measurement.
+
+### Resource Monitor — Local System
+
+Use the existing startup commands and open [Resource Monitor](http://127.0.0.1:5173/?mode=resources). Keep FastAPI on loopback and the frontend on port 5173 using localhost or 127.0.0.1. The API requires the approved browser Origin. Opening the API directly in the address bar may return 403.
+
+REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and network rates. Capacity uses GiB and transfer rates use Mbps. Interfaces follow the existing monitored endpoint selection. N/A means unavailable. An outage keeps the last reading visible and marks it stale after ten seconds. Reconnection is automatic, or choose Retry now. Resource notices are informational. The Virtual Computing Lab resource view is planned for Phase 18.3.

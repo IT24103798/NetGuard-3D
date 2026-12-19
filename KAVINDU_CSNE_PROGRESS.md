@@ -549,3 +549,126 @@ Phase 17 is complete for the agreed simulation scope. **Kavindu intentionally sk
 - Both workloads reconciled faculty and individual allocations. Healthy, disabled PC-01, lab switch, Computing router, Engineering router and core scenarios independently produced 105, 104, 65, 45, 60 and 0 reachable wired PCs.
 - Automated headless Edge checked navigation, fixture-backed monitoring, both 3D scenes, camera movement, expanded fallback, dashboard filtering, responsive layout, history, timed recovery and reset with an isolated saved configuration fixture. Final console checks found no errors. No live monitoring, live browser API write, native fullscreen or human acceptance run was performed in 17.6.
 - Documentation only. No confirmed application defect required a code change. Keep bundle size and dashboard session loss on reload for Phase 21. Phase 18 awaits approval.
+
+## Phase 18.1 — Resource Monitoring and Virtual Memory architecture
+
+**Inspection and planning complete.** Everything below the baseline is proposed. No application code, dependencies, database, Git settings or routes changed. Phase 17.5 CSV Export remains intentionally skipped.
+
+### Verified baseline
+
+- Development folder `NetGuard_3D_Phase_14` has no Git metadata. The sibling `publish-kavindu` clone was clean on Kavindu. Its HEAD and a fresh `git ls-remote` query of [origin/Kavindu](https://github.com/IT24103798/NetGuard-3D/tree/Kavindu) both returned [a098e47b0cc3f66dfd9e07e4f141e56850221cfe](https://github.com/IT24103798/NetGuard-3D/commit/a098e47b0cc3f66dfd9e07e4f141e56850221cfe). Before this entry, all 23 checked backend files, 57 frontend source files and 9 frontend test files in development matched their publishing counterparts after newline normalization.
+- Read campus.json directly. It contains 28 logical nodes, 27 links and 105 represented wired PCs. The Computing Lab has exactly 40 ordered IDs from `com-lab-pcs-01` through `com-lab-pcs-40`. Keep Engineering and staff groups aggregated.
+- In backend, `.venv\Scripts\python.exe -B -m pytest -q -ra -p no:cacheprovider` passed 107 in 1.88 s with one existing Starlette TestClient httpx deprecation warning. Database tests use temporary fixtures. The existing monitor suite includes a local loopback check.
+- From the development root, `node --test frontend/tests/*.test.mjs` passed 138. Combined 245 passed, 0 failed, 0 skipped. `npm.cmd --prefix frontend run lint` returned no errors or warnings. `npm.cmd --prefix frontend run build -- --configLoader native` with a fresh temporary output folder passed in 659 ms (Vite 8.4.1, 1,219 modules). JS 1,831.76 kB, 499.04 kB gzip. Vite reported the external output directory and existing chunk warning above 500 kB. Keep bundle size and full-reload session loss on the Phase 21 list.
+- `backend/requirements.txt` pins psutil 7.2.2. Importing from backend/.venv confirmed 7.2.2. Existing FastAPI, Pydantic, pytest, React, Recharts, Node test runner and Oxlint suffice. No new dependencies proposed.
+
+### Integration points and proposed files
+
+| Existing code | Proposed change in later phases |
+| --- | --- |
+| `backend/main.py`, `local_access.py` | Register a read-only router, start and stop one sampler in the existing lifespan, reuse require_dashboard and DASHBOARD_ORIGINS unchanged. |
+| `backend/monitoring_service.py`, `network/devices.py`, `network/monitor.py` | Existing five-second network worker, synchronization pattern and eligible interface settings are useful references. Keep network checks, history writes, /api/network/* and /api/interfaces unchanged. |
+| New `backend/resources.py`, `backend/resource_routes.py`, `backend/tests/test_resources.py` | Injectable collector and latest-sample cache, typed GET contract, mocked unit and access tests. |
+| `frontend/src/components/DashboardShell.jsx`, `App.jsx`, `services/api.js` | Add one Resource Monitor navigation entry after Analytics. Use existing URL navigation, backend base URL and abort/timeout pattern. Keep Overview, real monitoring, campus, analytics and Cybersecurity Center intact. |
+| New `frontend/src/resources/ResourceMonitor.jsx`, `LocalSystem.jsx`, `useLocalResources.js`, `Resources.css` | Tab selection, local cards, polling and responsive dark theme. Reuse shell variables and Phase 17 chart conventions. |
+| New `frontend/src/resources/VirtualResources.jsx`, `resourceModel.mjs`, `resourceHistory.mjs`, `frontend/tests/resources.test.mjs` | Virtual inventory, pure profiles and allocation, bounded aggregate history, filtering and tests. |
+| `lab/useConfigurations.js`, `services/configurationApi.mjs`, `services/labApi.js`, `lab/configuredTopology.mjs`, `analytics/breakdowns.mjs` | Reuse inventory(failedDevices, records) and select the Computing Lab children by group_id and the canonical campus.computing.computers IDs. Match settings by ID, including renamed PCs, cache and offline defaults. Leave Phase 16 SQLite overrides and /api/virtual/configurations untouched. |
+| `lab/simulation.mjs`, `analytics/useAnalyticsHistory.js`, `analytics/history.mjs` | Extend the existing App-level reducer wrapper with resource session state. Reuse the epoch, time and bucket conventions described in [Phase 17](documentation/PHASE_17_NETWORK_ANALYTICS.md). Keep network measurements and resource samples separate. |
+
+### Local System — BACKEND HOST
+
+Proposed `GET /api/resources/local` returns only the FastAPI host's latest measurements with `Cache-Control: no-store`. Require the existing loopback client check (127.0.0.1 or ::1) and exact dashboard Origin (http://localhost:5173 or http://127.0.0.1:5173). Reject missing or unapproved origins and non-loopback clients with 403. A direct address-bar request may lack Origin. Test via the approved frontend. Do not broaden CORS. No remote host parameter, process controls, adapter writes, addresses, command execution or active probing.
+
+Illustrative response shape, with example values only. All capacity and usage fields are integer bytes. Display memory and storage in GiB (2^30 bytes), rates in B/s or KiB/s, percentages in 0–100 and uptime in seconds formatted for display.
+
+```json
+{
+  "source": "local",
+  "measured_at_utc": "2026-12-19T00:00:00Z",
+  "uptime_seconds": 3600,
+  "cpu": {"percent": null, "physical_cores": 4, "logical_processors": 8},
+  "ram": {"total_bytes": 8589934592, "available_bytes": 3221225472, "used_bytes": 5368709120, "percent": 62.5},
+  "swap": {"total_bytes": 4294967296, "used_bytes": 0, "free_bytes": 4294967296, "percent": 0},
+  "disk": {"total_bytes": 274877906944, "used_bytes": 68719476736, "free_bytes": 206158430208, "percent": 25},
+  "interfaces": [{"name": "Ethernet", "up": true, "rx_bytes": 4000, "tx_bytes": 800, "rx_bytes_per_second": null, "tx_bytes_per_second": null}]
+}
+```
+
+- One dedicated sampler per backend process, using a stop event and short lock for swapping the completed snapshot. Sample immediately and every 3 real seconds. Prime cpu_percent(interval=None) on that same thread, report null on first observation, then reuse the previous sample interval. Read cpu_count with logical false and true. Keep collection, shutdown waits and disk work off the async request path. GET reads the cache only. Assume the current single-worker deployment.
+- Use virtual_memory total and available. Define RAM used as total minus available for consistent UI accounting. Use swap_memory for OS-reported swap or estimated Windows pagefile usage. Zero capacity means disabled, with zero bytes and N/A utilization. Read disk_usage on the Windows system volume or Unix root only. Preserve OS-reported used, free and percent where reserved space affects them. Derive nonnegative uptime from wall time minus boot_time. Emit a timezone-aware UTC timestamp. See [psutil reference](https://psutil.readthedocs.io/stable/).
+- Use net_if_stats and net_io_counters(pernic=True, nowrap=False) for eligible, selected local interfaces under the existing selection policy. Compute receive and transmit rates independently as byte deltas divided by monotonic elapsed seconds. Reset the baseline on first observation, missing/replaced interface, decreasing counter, nonpositive interval or long interruption. Report null for that interval. Never count a missing observation as zero. An empty set is valid.
+- Preserve genuine zero. Nullable fields show N/A, including unavailable core counts. Isolate collector errors by metric group. Return partial 200 with nulls for failed readings and 503 when no usable sample exists or the last good sample exceeds 10 seconds. Never relabel stale readings as current. No raw exceptions or sensitive host identifiers in responses.
+- Poll only while Local System is visible. Use one request at a time, five-second timeout, abort on exit and a three-second delay after success. Retry transient failures after 3, 6, 12, 24 then at most 30 seconds. Keep the last successful timestamp visible as stale. Offer Retry and explain 403 separately. Restore normal cadence on success. Local sampling never responds to simulation pause, speed or reset.
+
+### Virtual Computing Lab — SIMULATION DATA
+
+Use fixed capacity per PC and sum installed capacity across the 40 unique IDs once.
+
+| Resource | One PC | Entire lab |
+| --- | ---: | ---: |
+| Virtual CPU cores | 4 | 160 |
+| RAM | 8 GiB | 320 GiB |
+| Simulated swap | 4 GiB | 160 GiB |
+| Virtual storage | 256 GiB | 10,240 GiB |
+
+Keep a session map keyed by stable ID with independent optional memory-demand overrides. Derive profile values using the PC number and simulated elapsed time. Renames and filters never transfer state. Compute eligibility uses the PC's own effective deviceAvailable. A disabled or directly failed PC suspends compute, retains its override, contributes zero active CPU/RAM/swap and keeps its storage occupancy. Report installed and active capacities separately. Show networkReachable and reason independently. A failed upstream switch, VLAN mismatch or subnet mismatch can disconnect a running PC without stopping computation. No electrical state is inferred. These are educational policy choices to validate in 18.3.
+
+Proposed reproducible profiles use `f = (1 + sin(t/15 + i))/2` with simulated seconds t and PC number i. Normal uses CPU 15–45% and memory demand 2–5 GiB. High uses CPU 65–95% and demand 7–11 GiB. Interpolate each range with f, then quantize memory to MiB. Keep storage stable, e.g. `48 + 4 × (i − 1)` GiB. Resource workload defaults to Normal and is independent of network workload. A selected PC's explicit demand replaces the profile until cleared. No random generator or real stress load.
+
+Accept a finite nonnegative number in GiB convertible exactly to a whole MiB count whose byte value is a safe integer. Reject blank input, booleans, NaN, infinity, negatives, unsupported precision and unsafe values without changing previous state. Zero is valid. Convert to integer bytes for calculations. For requested D, RAM capacity R and swap capacity S, apply these rules.
+
+- RAM used = min(D, R). Swap used = min(D − RAM used, S).
+- Unallocated = D − RAM used − swap used. Available amounts equal capacity minus used. Unallocated demand is reported, never silently clipped.
+- Example requests of 8, 10, 12 and 14 GiB give (RAM, swap, unallocated) of (8,0,0), (8,2,0), (8,4,0) and (8,4,2) GiB.
+- This simplified RAM-first model stores numbers only. It models neither OS paging nor real physical reservations. No equivalent buffers, disk files or swap writes.
+
+### UI, lifecycle and warnings
+
+- `?mode=resources&tab=local` is the default Local System view. Show the backend-host source badge, UTC freshness, CPU and counts, RAM, swap/pagefile, system disk, uptime and interface counter/rate rows. No synthetic fallback in local cards.
+- `?mode=resources&tab=lab` adds only the virtual tab to App's virtual-mode condition. Keep the existing 250 ms shared tick across campus, room, analytics and this tab. Do not create another simulation interval. Display installed totals, active CPU capacity and utilization, RAM/swap/storage usage, unallocated demand, searchable 40-PC table, selected PC details, independent compute/network status, demand input, Apply, Clear override and Normal/High selector. A selected PC's arithmetic is visible alongside its result.
+- Proposed warnings include CPU or storage at 90%, RAM at 85%, active swap and any unallocated demand. Show unavailable values distinctly. Keep operational notices within Resource Monitor and out of security alerts.
+- Recharts aggregate charts only. Use mean CPU over active cores and summed RAM/swap usage with matching active denominators. No active cores means N/A. Keep at most 300 observations every two simulated seconds, keyed by epoch and bucket, with no backfill. Skip unresolved configuration and paused ticks. A paused edit may update current cards without sampling. Preserve state across navigation. Leaving virtual views freezes virtual time. Reset clears temporary overrides, resource history and profile to Normal. Browser reload starts a fresh session and reloads saved settings. No new tables, persistent resource history or per-PC charts.
+
+### Planned verification and roadmap
+
+1. **18.1 — Architecture Inspection and Planning.** Complete. The 245 tests verify existing features only.
+2. **18.2 — Real Resource Monitoring Backend and Dashboard.** Start with mocked psutil, injected clocks and FastAPI schema/access tests. Verify warm-up, actual zeros, core counts, disk selection, missing swap, stale samples, UTC time, counter resets, interface changes, timeout, partial results, 403/503, recovery, single worker start/stop and source labels. Check the Local System view survives simulation controls.
+3. **18.3 — Virtual Computing Lab Resource Simulation.** Assert all 40 IDs, capacity sums, deterministic bounds, independent edits, renamed and disabled PCs, direct failures, upstream isolation, mismatches and recovery. Verify the lab never uses local data or expands other groups.
+4. **18.4 — Memory Allocation, Workload Controls, Warnings and History.** Test zero, fractional, invalid, 8/10/12/14 GiB and conservation of demand. Check profile bounds, warning boundaries, speed, pause/resume, reset, epoch changes, history limits, tab switches and saved configuration survival.
+5. **18.5 — Final Testing and Documentation.** Repeat full suites, lint, build and browser checks for desktop/mobile, navigation, offline recovery, existing monitoring, 3D scenes, analytics, configuration and Cybersecurity Center preservation. Use isolated SQLite fixtures for any configuration mutations. No exports, discovery, agents, security detection or system modifications.
+
+No Phase 18.2 feature has started. Await Kavindu's approval.
+
+## Phase 18.2 — Real local resource monitoring backend and dashboard
+
+Implemented the read-only Local System page at `?mode=resources`. DashboardShell retains existing navigation and the Cybersecurity Center placeholder. REAL LOCAL DATA identifies the FastAPI host. Virtual Computing Lab is disabled pending Phase 18.3. No resource database, new packages, simulated measurements, export, physical adapter changes or automatic corrective actions.
+
+### Files
+
+- Created `backend/resources.py` (psutil collector and sampler), `backend/resource_routes.py` (typed contract and authorization) and `backend/tests/test_resources.py`. Updated `backend/main.py` to register the router and manage the worker alongside existing network monitoring.
+- Created `frontend/src/resources/ResourceMonitor.jsx`, `LocalSystem.jsx`, `Resources.css`, `localResources.mjs` and `useLocalResources.js` in the same directory, plus `frontend/tests/localResources.test.mjs`. Updated `frontend/src/App.jsx` and `frontend/src/components/DashboardShell.jsx`. Updated this log and `SETUP_GUIDE.md`.
+
+### Contract and operation
+
+- `GET /api/resources/local` requires the existing require_dashboard loopback client and approved dashboard Origin. No remote target or write methods. HTTP 200 returns the cached snapshot, 202 with an empty body means awaiting a sample, 403 means access denied and 503 means no recent usable observation. Successful and pending responses use no-store. No host addresses, process data or command lines are returned.
+- JSON includes `source="local"`, UTC `measured_at_utc`, `uptime_seconds` since OS boot, `cpu` (percent, physical_cores, logical_processors), `ram` (total_bytes, used_bytes, available_bytes, percent), `swap` and `disk` (total_bytes, used_bytes, free_bytes, percent) and `interfaces` (array of name, up, rx_bytes, tx_bytes, rx_bytes_per_second, tx_bytes_per_second). Unavailable groups or readings are null. Zero remains meaningful. RAM used equals total minus available. The disk is the Windows system volume or Unix root. Zero swap capacity shows disabled with no percentage. Windows pagefile statistics depend on the OS and psutil.
+- One worker per backend process primes nonblocking CPU sampling on its own thread. First CPU and interface rates are null. The worker waits three seconds between collection cycles. The API reads a locked snapshot without invoking psutil. Selected local adapters follow network.devices.get_devices. Rates use independent counter deltas over monotonic seconds. Resets, unavailable adapters and nonpositive or over-ten-second intervals invalidate the affected rates. Reappearing interfaces need another reading. No polling of virtual addresses.
+- The UI converts bytes to GiB by dividing by 2^30 and bytes/s to Mbps by multiplying by eight and dividing by 1,000,000. Informational notices appear at CPU or disk usage of 90%, RAM of 85% and positive swap use.
+- One frontend request at a time, next poll three seconds after success, five-second timeout. Automatic retries after 3, 6, 12, 24 and at most 30 seconds. A 403 requires manual retry. Staleness is calculated from measurement UTC at ten seconds. Retry now keeps the original expiry deadline, even if the next request fails. Navigation cancels the request and timers. Local updates run independently of virtual controls.
+
+### Verification
+
+Baseline 107 backend and 138 frontend passed (245). Final runs passed 123 backend and 147 frontend tests (270 total, zero failed or skipped). Added 16 backend and 9 frontend cases covering schema, partial failures, core counts, zero and missing data, counters, intervals, cache, lifecycle, local access, conversion, warning boundaries, recovery, expiry, manual retry and cleanup. Oxlint reported no diagnostics. Production Vite build with temporary output and a loopback API URL passed in 608 ms, 1,224 modules, 1,837.37 kB JS (500.72 kB gzip). Existing Starlette TestClient httpx deprecation, Vite external directory notice and chunk warning remain.
+
+Automated headless Edge used the production build on 127.0.0.1:5173 and real loopback FastAPI on port 49182 with a temporary SQLite database. Only the unrelated monitoring worker was mocked in the backend. The resource sampler read actual Windows counters under ordinary activity. One live sample showed 27.2% CPU, 8 physical cores, 16 logical processors, 56.25% RAM, 1.1% pagefile, 91.8% disk usage, 3,218 s uptime and one active interface. No Origin returned 403. Both swap and disk notices appeared. Desktop 1440 × 1000 and mobile-width 375 × 812 checks showed four cards and no page-wide mobile overflow.
+
+The first browser recovery check used a nine-second wait while the retry was scheduled for twelve seconds. With a longer test window, controlled server stops and restarts confirmed stale data and automatic recovery. A follow-up fix preserved expiry across manual retries and was rechecked live. The final run had four expected connection-refused console messages during deliberate downtime and no unexpected errors. Network Analytics pause did not stop local updates. Cybersecurity Center and the Virtual University canvas loaded. Existing THREE.Clock deprecation observed on the 3D page. A separate mocked browser response verified zero versus N/A, disabled swap, and no new requests after navigating away. No physical-device, non-Windows or combined live network-worker acceptance run was performed.
+
+### Manual verification
+
+1. Follow SETUP_GUIDE.md, open Resource Monitor and confirm the REAL LOCAL DATA label and Local System cards. Wait for two samples. Compare utilization and uptime with the backend computer's system monitor, allowing for sampling differences.
+2. Inspect the selected adapter rows and refresh timestamps. Pause the simulation in Network Analytics, return and confirm timestamps still advance.
+3. Stop your development backend, wait over ten seconds and check the stale label. Retry while offline, restart the backend and allow up to the current retry interval plus startup time. Confirm fresh timestamps return.
+4. Navigate away and inspect browser network activity for cleanup. Check narrow layouts, dashboard navigation and the disabled Virtual Computing Lab option.
+
+Local counters describe the backend host only. Clock changes can affect UTC freshness. Selection follows existing adapter settings. No persistent resource history. Phase 18.3 has not started.
