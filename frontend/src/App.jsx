@@ -1,4 +1,5 @@
 import NetworkAnalytics from "./analytics/NetworkAnalytics";
+import ResourceMonitor from "./resources/ResourceMonitor";
 import { useAnalyticsHistory } from "./analytics/useAnalyticsHistory";
 import Interfaces from "./components/Interfaces";
 import { useConfigurations } from "./lab/useConfigurations";
@@ -445,6 +446,7 @@ return (
       Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
       <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>
     </div>}
+    {mode === "resources" && <ResourceMonitor />}
     {mode === "analytics" && (
       <NetworkAnalytics records={settings.records} snapshot={buildAnalyticsSnapshot(simulation, settings.records)} history={history} simulation={simulation} dispatch={dispatchSimulation} />
     )}

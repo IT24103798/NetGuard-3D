@@ -9,6 +9,7 @@ const sections = [
   ["real", "Real Network Monitoring", "M2 12h5l3-9 4 18 3-9h5"],
   ["lab", "Virtual University", "M2 9l10-6 10 6H2zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"],
   ["analytics", "Network Analytics", "M3 3v18h18M7 16l4-6 4 3 6-9"],
+  ["resources", "Resource Monitor", "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"],
   ["security", "Cybersecurity Center", "M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M9 12l2 2 4-5"],
 ];
 

@@ -11,6 +11,8 @@ from fastapi import Request
 from database import init_db, get_history
 
 from monitoring_service import monitoring_service
+from resource_routes import router as resource_router
+from resources import resource_sampler
 
 from lab.routes import router as lab_router
 from lab.configuration_routes import router as configuration_router
@@ -31,14 +33,15 @@ async def lifespan(app: FastAPI):
     monitoring_service.start()
 
     try:
-
+        resource_sampler.start()
         yield
 
     finally:
 
         # Stop monitoring when backend shuts down
-        await asyncio.to_thread(
-            monitoring_service.stop
+        await asyncio.gather(
+            asyncio.to_thread(monitoring_service.stop),
+            asyncio.to_thread(resource_sampler.stop),
         )
 
 
@@ -63,6 +66,7 @@ app = FastAPI(
 # Register virtual lab API routes
 app.include_router(lab_router)
 app.include_router(configuration_router)
+app.include_router(resource_router)
 
 
 # ==========================================
