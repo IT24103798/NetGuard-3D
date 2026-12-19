@@ -81,4 +81,8 @@ Choose **Network Analytics** in the sidebar or open `?mode=analytics`. The simul
 
 Use the existing startup commands and open [Resource Monitor](http://127.0.0.1:5173/?mode=resources). Keep FastAPI on loopback and the frontend on port 5173 using localhost or 127.0.0.1. The API requires the approved browser Origin. Opening the API directly in the address bar may return 403.
 
-REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and network rates. Capacity uses GiB and transfer rates use Mbps. Interfaces follow the existing monitored endpoint selection. N/A means unavailable. An outage keeps the last reading visible and marks it stale after ten seconds. Reconnection is automatic, or choose Retry now. Resource notices are informational. The Virtual Computing Lab resource view is planned for Phase 18.3.
+REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and network rates. Capacity uses GiB and transfer rates use Mbps. Interfaces follow the existing monitored endpoint selection. N/A means unavailable. An outage keeps the last reading visible and marks it stale after ten seconds. Reconnection is automatic, or choose Retry now. Resource notices are informational.
+
+### Resource Monitor — Virtual Computing Lab
+
+Choose [Virtual Computing Lab](http://127.0.0.1:5173/?mode=resources&tab=lab) for SIMULATION DATA. Search by name, ID or virtual IP and expand a PC name to inspect its memory allocation. The 40 PCs use the Normal resource profile. Speed, pause and reset affect the shared campus simulation. Reset clears temporary failures and preserves saved configurations. A disconnected PC can continue computing. Suspended PCs release modeled RAM and swap while keeping stored usage.

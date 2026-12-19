@@ -672,3 +672,38 @@ The first browser recovery check used a nine-second wait while the retry was sch
 4. Navigate away and inspect browser network activity for cleanup. Check narrow layouts, dashboard navigation and the disabled Virtual Computing Lab option.
 
 Local counters describe the backend host only. Clock changes can affect UTC freshness. Selection follows existing adapter settings. No persistent resource history. Phase 18.3 has not started.
+
+## Phase 18.3 — Virtual Computing Lab Resource Simulation (completed)
+
+The publishing clone and remote Kavindu HEAD both matched 556730ca691ffd149f4d4a54a3f3a9a1e41cdf2f before changes. The existing 123 backend and 147 frontend tests passed (270 total).
+
+### Implementation
+
+- Created frontend/src/resources/resourceModel.mjs for pure calculations, frontend/src/resources/VirtualResources.jsx for the summary, controls, searchable table and expandable PC details, and frontend/tests/resourceModel.test.mjs for 19 regression tests.
+- Updated frontend/src/App.jsx, frontend/src/resources/ResourceMonitor.jsx, frontend/src/resources/Resources.css, SETUP_GUIDE.md and this log. No new sidebar entry, backend code, dependencies or database changes.
+- The existing Resource Monitor opens Local System by default. The Virtual Computing Lab link uses ?mode=resources&tab=lab. Only that tab joins the existing virtual clock and configuration loading lifecycle. The local polling hook unmounts when switching away. Navigation uses DashboardShell and the shared simulation reducer. No extra virtual timer or stored resource state. Refresh starts a new run and reloads saved settings.
+- The Phase 17 inventory helper supplies the configured graph. Only the 40 IDs com-lab-pcs-01 through com-lab-pcs-40 from campus.computing.computers participate. Each has four modeled CPU cores, 8 GiB RAM, 4 GiB swap and 256 GiB storage. Installed totals are 160 cores, 320 GiB RAM, 160 GiB swap, 480 GiB combined RAM and swap, and 10,240 GiB storage. The aggregate group, staff and Engineering groups do not contribute.
+
+### Calculation and availability rules
+
+At simulation time t seconds, i is the numeric PC ID suffix. Let f = (1 + sin(t / 15 + i)) / 2. Normal uses CPU 15 + 30f percent and demand 2 + 3f GiB. High uses CPU 65 + 30f percent and demand 7 + 4f GiB. The dashboard uses Normal independently of the network workload. High is available in pure model tests only. Round demand to whole MiB before integer byte accounting. Fixed storage usage is 48 + 4(i − 1) GiB, totaling 5,040 GiB. No actual capacity is reserved.
+
+The allocator accepts finite nonnegative GiB values representable as whole MiB and safe integer bytes. Allocate min(demand, 8 GiB) to RAM and min(remainder, 4 GiB) to swap. Report any excess separately. A 14 GiB request yields 8 GiB RAM, 4 GiB swap and 2 GiB unallocated. This arithmetic is an educational model without operating-system paging.
+
+deviceAvailable controls computation. Administrative disablement and direct device failures suspend the PC and clear current demand, CPU, RAM and swap usage while retaining storage. Restoring a PC recomputes its profile at current simulation time. networkReachable controls network status separately. Upstream outages and VLAN/subnet mismatches leave local computation running. CPU averages include active PCs only (N/A when none). Available RAM equals active RAM capacity minus usage. Suspended memory is excluded from active pools. Installed totals and storage include every PC. Search affects rows only.
+
+### Validation and limitations
+
+- Final pytest run passed 123, Node passed 166, combined 289 passed, 0 failed and 0 skipped. Oxlint returned no diagnostics. Production build using a loopback API and a temporary directory passed in 1.20 s, 1,226 modules. Existing warnings include Starlette TestClient httpx deprecation and Vite chunk size (1,843.52 kB JS, 502.33 kB gzip). Vite also reported the external output directory.
+- Automated headless Edge used the production frontend and loopback FastAPI with a fresh temporary SQLite database. The real host resource sampler was live. The unrelated network monitoring worker was mocked. Checked Local System, virtual tab, all 40 rows and totals, CPU/RAM changes at 5×, pause/resume/reset, ID search, expandable details, Analytics and campus navigation, and a return to live local readings. After reset the dashboard showed 30.7% mean CPU, 142.85 GiB RAM used, 177.15 GiB available and 0 GiB swap used.
+- Simulating a lab switch failure gave 40 active and zero reachable. Direct PC-01 failure gave 39 active and 39 reachable. Its 48 GiB stored usage remained intact. A browser PATCH through the existing configuration API renamed and disabled PC-01 in the isolated database. Reload and simulation reset preserved both changes.
+- Checked 1440 × 1000 and 375 × 812 viewports. The table scrolls within its container. Corrected inherited navigation styles that stacked the tab links. The final browser run had zero console errors and the existing THREE.Clock deprecation warning. Router/core outages, VLAN and subnet mismatches, automatic recovery and zero active PCs were covered by automated model tests. Physical mobile devices and other browsers were not tested.
+
+### Manual checks
+
+1. Open Resource Monitor. Compare REAL LOCAL DATA with SIMULATION DATA after switching tabs. Check 40 PCs, 160 cores and the installed capacities above.
+2. Reset, start, change speed, pause and resume. Expand PC-01, search by name, stable ID or IP and confirm that summary totals do not depend on search.
+3. In Virtual University fail com-lab-switch. Check that all PCs still compute. Reset, enter the Computing Lab and simulate a failure on PC-01. Confirm 39 active PCs and unchanged storage. Reset again.
+4. Only with an isolated database, rename and disable one PC. Verify the name and suspension survive reload and reset. Return to Local System and verify new timestamps.
+
+Memory forms, resource workload controls, manual overrides, advanced warnings and resource history are deferred. Phase 18.4 has not started.
