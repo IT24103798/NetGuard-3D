@@ -1,0 +1,109 @@
+"""Phase 22 additive SQLite migration. No seed data."""
+from contextlib import closing
+from datetime import datetime, timezone
+import sqlite3
+from uuid import uuid4
+
+import database
+
+# Composite references enforce source and device agreement between related rows.
+FIELDS = {
+    "events": """
+        device_id TEXT NOT NULL,
+        category TEXT NOT NULL CHECK(length(trim(category)) BETWEEN 1 AND 64),
+        description TEXT NOT NULL CHECK(length(trim(description)) BETWEEN 1 AND 1000),
+        UNIQUE(id, source, device_id)""",
+    "rules": """
+        name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 128),
+        status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','disabled','enabled')),
+        UNIQUE(id, source)""",
+    "incidents": """
+        device_id TEXT NOT NULL,
+        title TEXT NOT NULL CHECK(length(trim(title)) BETWEEN 1 AND 200),
+        status TEXT NOT NULL CHECK(status IN ('open','investigating','closed')),
+        UNIQUE(id, source, device_id)""",
+    "alerts": """
+        device_id TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        rule_id TEXT,
+        incident_id TEXT,
+        severity TEXT NOT NULL CHECK(severity IN ('low','medium','high','critical')),
+        status TEXT NOT NULL CHECK(status IN ('active','acknowledged','resolved')),
+        FOREIGN KEY(event_id,source,device_id) REFERENCES security_events(id,source,device_id),
+        FOREIGN KEY(rule_id,source) REFERENCES security_rules(id,source),
+        FOREIGN KEY(incident_id,source,device_id) REFERENCES security_incidents(id,source,device_id)""",
+    "evidence": """
+        device_id TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        payload TEXT NOT NULL CHECK(json_valid(payload) AND json_type(payload)='object'),
+        FOREIGN KEY(event_id,source,device_id) REFERENCES security_events(id,source,device_id)""",
+    "response_actions": """
+        device_id TEXT NOT NULL,
+        incident_id TEXT NOT NULL,
+        action TEXT NOT NULL CHECK(length(trim(action)) BETWEEN 1 AND 128),
+        status TEXT NOT NULL CHECK(status IN ('pending','cancelled','completed','failed')),
+        UNIQUE(id, source, device_id),
+        FOREIGN KEY(incident_id,source,device_id) REFERENCES security_incidents(id,source,device_id)""",
+    "audit_logs": """
+        device_id TEXT NOT NULL,
+        action_id TEXT,
+        operation TEXT NOT NULL CHECK(length(trim(operation)) BETWEEN 1 AND 128),
+        status TEXT NOT NULL CHECK(status IN ('success','failure')),
+        FOREIGN KEY(action_id,source,device_id) REFERENCES security_response_actions(id,source,device_id)"""
+}
+
+
+def definitions():
+    for name, fields in FIELDS.items():
+        table = "security_" + name
+        yield table, f"""CREATE TABLE {table} (
+            id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id)) BETWEEN 1 AND 128),
+            source TEXT NOT NULL CHECK(source IN ('real_local','simulation')),
+            timestamp TEXT NOT NULL CHECK(timestamp GLOB '????-??-??T??:??:??*Z'
+                AND julianday(timestamp) IS NOT NULL),
+            {fields})"""
+        keys = ["source, timestamp DESC, id", "timestamp DESC, id"]
+        if name != "rules":
+            keys.append("device_id, source")
+        if name in ("alerts", "incidents"):
+            keys.append("source, status")
+        for i, key in enumerate(keys):
+            index = f"idx_{table}_{i}"
+            yield index, f"CREATE INDEX {index} ON {table} ({key})"
+
+
+def verify(conn):
+    if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or conn.execute(
+            "PRAGMA foreign_key_check").fetchone():
+        raise sqlite3.DatabaseError("Database verification failed")
+
+
+def backup():
+    folder = database.DB_PATH.parent / "backups"
+    folder.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = folder / f"before-security-{stamp}-{uuid4().hex}.db"
+    with closing(database.get_connection()) as reader, closing(sqlite3.connect(path)) as copy:
+        reader.backup(copy)
+        verify(copy)
+    return path
+
+
+def initialize():
+    """Reserve the writer lock while a second connection backs up committed data."""
+    with closing(database.get_connection()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = dict(conn.execute("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL"))
+        missing = []
+        for name, sql in definitions():
+            if name not in existing:
+                missing.append(sql)
+            elif existing[name] != sql:
+                raise sqlite3.DatabaseError("Unexpected security schema, migration cancelled")
+        if not missing:
+            return None
+        path = backup()
+        for statement in missing:
+            conn.execute(statement)
+        verify(conn)
+        return path

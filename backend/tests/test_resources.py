@@ -132,6 +132,7 @@ def test_lifecycle(host, monkeypatch):
     ready = Event()
     monkeypatch.setattr(main, "monitoring_service", Mock())
     monkeypatch.setattr(main, "init_db", Mock())
+    monkeypatch.setattr(main.security_models, "initialize", Mock())
     host.disk_usage.side_effect = lambda path: (ready.set(), host.disk_usage.return_value)[1]
     sampler = r.ResourceSampler()
     monkeypatch.setattr(main, "resource_sampler", sampler)

@@ -12,6 +12,10 @@ from database import init_db, get_history
 
 from monitoring_service import monitoring_service
 from resource_routes import router as resource_router
+from integration import router as integration_router
+from security import models as security_models, repository as security_repository
+from security.routes import router as security_router
+from fastapi.responses import JSONResponse
 from resources import resource_sampler
 
 from lab.routes import router as lab_router
@@ -28,6 +32,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize the existing database
     await asyncio.to_thread(init_db)
+    await asyncio.to_thread(security_models.initialize)
 
     # Start independent monitoring
     monitoring_service.start()
@@ -67,6 +72,14 @@ app = FastAPI(
 app.include_router(lab_router)
 app.include_router(configuration_router)
 app.include_router(resource_router)
+app.include_router(integration_router)
+app.include_router(security_router)
+
+
+@app.exception_handler(security_repository.Unavailable)
+async def security_unavailable(request: Request, exc: security_repository.Unavailable):
+    return JSONResponse(status_code=503, content={"detail": "Security records unavailable"},
+                        headers={"Cache-Control": "no-store"})
 
 
 # ==========================================
