@@ -17,10 +17,10 @@ class Unavailable(Exception):
 
 
 @contextmanager
-def connection():
+def connection(write=False):
     try:
         with closing(database.get_connection()) as db, db:
-            db.execute("BEGIN")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
     except (sqlite3.Error, OSError, ValidationError) as exc:
         raise Unavailable("Security records unavailable") from exc
@@ -30,21 +30,32 @@ def ready():
     with connection() as db:
         for name in FIELDS:
             db.execute(f"SELECT id, source, timestamp FROM security_{name} LIMIT 0")
+        db.execute("SELECT outcome FROM security_evaluations LIMIT 0")
+        db.execute("SELECT version FROM security_rule_definitions LIMIT 0")
 
 
 def store(event: s.EventInput):
     """Internal only. Save the validated event and its evidence atomically."""
+    store_batch([event])
+
+
+def store_batch(events: list[s.EventInput]):
     with connection() as db:
-        stamp = event.timestamp.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-        db.execute("""INSERT INTO security_events
-            (id, source, timestamp, device_id, category, description) VALUES (?,?,?,?,?,?)""",
-                   (event.id, event.source, stamp, event.device_id, event.category, event.description))
-        if event.evidence:
-            from uuid import uuid4
-            db.execute("""INSERT INTO security_evidence
-                (id, source, timestamp, device_id, event_id, payload) VALUES (?,?,?,?,?,?)""",
-                       (str(uuid4()), event.source, stamp, event.device_id,
-                        event.id, json.dumps(event.evidence, allow_nan=False)))
+        for event in events:
+            _insert(db, event)
+
+
+def _insert(db, event):
+    stamp = event.timestamp.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    db.execute("""INSERT INTO security_events
+        (id, source, timestamp, device_id, category, description) VALUES (?,?,?,?,?,?)""",
+               (event.id, event.source, stamp, event.device_id, event.category, event.description))
+    if event.evidence:
+        from uuid import uuid4
+        db.execute("""INSERT INTO security_evidence
+            (id, source, timestamp, device_id, event_id, payload) VALUES (?,?,?,?,?,?)""",
+                   (str(uuid4()), event.source, stamp, event.device_id,
+                    event.id, json.dumps(event.evidence, allow_nan=False)))
 
 
 def summary(source=None, device_id=None):
@@ -66,13 +77,28 @@ def summary(source=None, device_id=None):
                          open_incidents=incidents)
 
 
-def page(name, source, limit, offset):
+def page(name, source, limit, offset, device_id=None, category=None):
     model = PUBLIC[name]
-    where, params = (" WHERE source=?", (source,)) if source else ("", ())
-    columns = ", ".join(model.model_fields)
+    table = f"security_{name} AS rec"
+    fields = "rec.*"
+    category_column = "rec.category"
+    if name == "rules":
+        table += " LEFT JOIN security_rule_definitions d ON d.rule_id=rec.id"
+        fields += ", d.version, d.category, d.description"
+        category_column = "d.category"
+    elif name == "alerts":
+        table += " LEFT JOIN security_evaluations d ON d.alert_id=rec.id"
+        fields += ", d.category, d.rule_version, d.explanation, d.evidence_id"
+        category_column = "d.category"
+    conditions, params = [], []
+    for column, value in (("rec.source", source), ("rec.device_id", device_id), (category_column, category)):
+        if value is not None:
+            conditions.append(column + "=?")
+            params.append(value)
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
     with connection() as db:
-        total = db.execute(f"SELECT COUNT(*) FROM security_{name}" + where, params).fetchone()[0]
-        rows = db.execute(f"SELECT {columns} FROM security_{name}" + where +
-                          " ORDER BY timestamp DESC, id LIMIT ? OFFSET ?", (*params, limit, offset))
+        total = db.execute(f"SELECT COUNT(*) FROM {table}" + where, params).fetchone()[0]
+        rows = db.execute(f"SELECT {fields} FROM {table}" + where +
+                          " ORDER BY rec.timestamp DESC, rec.id LIMIT ? OFFSET ?", (*params, limit, offset))
         return dict(items=[model.model_validate(dict(row)) for row in rows],
                     total=total, limit=limit, offset=offset)

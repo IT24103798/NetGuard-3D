@@ -51,6 +51,7 @@ const [selectedLinkId, setSelectedLinkId] =
   useState(null);
 
   const [stats, setStats] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const selectedId = params.get("device");
   const activeZone = [...Object.keys(zones), "Core"].includes(params.get("zone")) ? params.get("zone") : "All";
@@ -276,89 +277,6 @@ const filteredDevices = displayed.filter(device => {
 
         <>
 
-        {/* Campus-wide simulation controls */}
-
-<SimulationControls
-  simulation={simulation}
-  dispatch={dispatchSimulation}
-  devices={simulatedTopology.nodes}
-  stats={simulationStats}
-/>
-<FailureScenarioPanel records={settings.records} simulation={simulation} dispatch={dispatchSimulation} selected={selectedId}
-  select={id=>{
-    setSelectedLinkId(null);
-    show("All",true,id,true);
-    requestAnimationFrame(()=>document.querySelector(".lab-scene")?.scrollIntoView({block:"center"}));
-  }}/>
-{/* Live virtual network performance */}
-
-<TrafficStatistics
-  stats={trafficStats}
-  simulation={simulation}
-/>
-
-          {/* Network statistics */}
-
-          
-<div className="lab-stats">
-
-  {[
-   
-   
-  ["Topology Nodes", stats?.total_devices],
-
-  ["Available Nodes", simulationStats.availableNodes],
-
-  ["Reachable Nodes", simulationStats.reachableNodes],
-
-  ["Failed Nodes", simulationStats.failedNodes],
-
-  ["Disconnected Nodes", simulationStats.disconnectedNodes],
-
-  ["Network Links", stats?.total_links],
-
-  ["Available Links", simulationStats.activeLinks],
-
-  ["Unavailable Links", simulationStats.inactiveLinks],
-
-  ["Total PCs", stats?.total_pcs],
-  ["Affected PCs", simulationStats.affectedPCs],
-  ["Reachable PCs", stats?.total_pcs - simulationStats.affectedPCs],
-  ["Disabled Nodes", simulationStats.disabledNodes],
-
-  ["Servers", stats?.total_servers],
-
-  ["Switches", stats?.total_switches],
-
-  ["Routers", stats?.total_routers],
-
-  ["Access Points", stats?.total_access_points]
-
-].map(([label, value]) => (
-
-    <div className="lab-panel" key={label}>
-
-      <p>{label}</p>
-
-      <h2
-       className={
-  label === "Available Nodes" ||
-  label === "Reachable Nodes"
-    ? "lab-green"
-    : ""
-}
-      >
-        {value ?? "--"}
-      </h2>
-
-    </div>
-
-  ))}
-
-</div>
-
-
-
           <div className="lab-layout">
 
 
@@ -515,7 +433,7 @@ const filteredDevices = displayed.filter(device => {
 
               {selectedDevice ? (
 
-                
+
 
                 <div className="lab-details">
 
@@ -635,6 +553,103 @@ const filteredDevices = displayed.filter(device => {
 
           </div>
 
+
+          <div className="twin-bar">
+            <button
+              type="button"
+              aria-expanded={detailsOpen}
+              aria-controls="campus-details"
+              onClick={() => setDetailsOpen(open => !open)}
+            >
+              <span aria-hidden="true">{detailsOpen ? "−" : "+"}</span>
+              {detailsOpen ? " Minimize details" : " Show simulation details"}
+            </button>
+          </div>
+        <div id="campus-details" hidden={!detailsOpen}>
+        {/* Campus-wide simulation controls */}
+
+<SimulationControls
+  simulation={simulation}
+  dispatch={dispatchSimulation}
+  devices={simulatedTopology.nodes}
+  stats={simulationStats}
+/>
+<FailureScenarioPanel records={settings.records} simulation={simulation} dispatch={dispatchSimulation} selected={selectedId}
+  select={id=>{
+    setSelectedLinkId(null);
+    show("All",true,id,true);
+    requestAnimationFrame(()=>document.querySelector(".lab-scene")?.scrollIntoView({block:"center"}));
+  }}/>
+{/* Live virtual network performance */}
+
+<TrafficStatistics
+  stats={trafficStats}
+  simulation={simulation}
+/>
+
+          {/* Network statistics */}
+
+
+<div className="lab-stats">
+
+  {[
+
+
+  ["Topology Nodes", stats?.total_devices],
+
+  ["Available Nodes", simulationStats.availableNodes],
+
+  ["Reachable Nodes", simulationStats.reachableNodes],
+
+  ["Failed Nodes", simulationStats.failedNodes],
+
+  ["Disconnected Nodes", simulationStats.disconnectedNodes],
+
+  ["Network Links", stats?.total_links],
+
+  ["Available Links", simulationStats.activeLinks],
+
+  ["Unavailable Links", simulationStats.inactiveLinks],
+
+  ["Total PCs", stats?.total_pcs],
+  ["Affected PCs", simulationStats.affectedPCs],
+  ["Reachable PCs", stats?.total_pcs - simulationStats.affectedPCs],
+  ["Disabled Nodes", simulationStats.disabledNodes],
+
+  ["Servers", stats?.total_servers],
+
+  ["Switches", stats?.total_switches],
+
+  ["Routers", stats?.total_routers],
+
+  ["Access Points", stats?.total_access_points]
+
+].map(([label, value]) => (
+
+    <div className="lab-panel" key={label}>
+
+      <p>{label}</p>
+
+      <h2
+       className={
+  label === "Available Nodes" ||
+  label === "Reachable Nodes"
+    ? "lab-green"
+    : ""
+}
+      >
+        {value ?? "--"}
+      </h2>
+
+    </div>
+
+  ))}
+
+</div>
+
+
+
+        </div>
 
           <p className="lab-notice">
 

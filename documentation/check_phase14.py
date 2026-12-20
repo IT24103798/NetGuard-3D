@@ -10,14 +10,17 @@ with sync_playwright() as driver:
     errors, outside = [], []
     page.on("pageerror", lambda err: errors.append(err.stack))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
-    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(URL)
+    page.route("**/*", lambda route: route.continue_() if (route.request.url.startswith(URL)
+               or (route.request.method == "GET" and
+                   route.request.url == "http://127.0.0.1:8000/api/virtual/configurations"))
                else (outside.append(route.request.url), route.abort()))
     # Count actual instanced marker draws rather than browser animation callbacks.
     page.add_init_script("""window.samples = [];
       const gl = WebGL2RenderingContext.prototype;
       const draw = gl.drawElementsInstanced;
       gl.drawElementsInstanced = function(...args) {
-        if (args[4] === 40 && this.canvas.isConnected) window.samples.push(performance.now());
+        // Normal workload draws two markers per active PC.
+        if (args[4] === 80 && this.canvas.isConnected) window.samples.push(performance.now());
         return draw.apply(this, args);
       };""")
     page.goto(URL + "?mode=lab")
@@ -98,5 +101,5 @@ with sync_playwright() as driver:
     assert page.evaluate("window.originalPage === true")
     assert not outside, outside
     assert not errors, errors[:2]
-    print("PC mesh, details, switch, markers, fullscreen, history and offline navigation passed")
+    print("PC mesh, details, switch, markers, fullscreen, history and local navigation passed")
     browser.close()

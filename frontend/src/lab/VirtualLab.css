@@ -6,6 +6,13 @@
   min-height: 100vh;
 }
 
+@media (min-width: 1251px) {
+  .ng-content .virtual-lab .lab-layout > aside,
+  .ng-content .virtual-lab .lab-scene:not(:fullscreen, .twin-expanded) {
+    height: clamp(360px, 100dvh - 240px, 650px);
+  }
+}
+
 .lab-header {
   display: flex;
   justify-content: space-between;

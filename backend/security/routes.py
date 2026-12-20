@@ -1,9 +1,9 @@
-"""Read-only security views for the approved local dashboard."""
+"""Security views and explicit simulation for the approved local dashboard."""
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 import integration
 from local_access import require_dashboard
-from . import event_service, repository, schemas as s
+from . import detection_engine, event_service, repository, schemas as s, simulation
 
 
 def no_cache(response: Response):
@@ -30,7 +30,20 @@ def health() -> s.Health:
         inventory = "unavailable"
     ready = database == inventory == "available" and event_service.ready()
     return s.Health(database=database, integration=inventory,
+                    detection_enabled=ready and detection_engine.stats().enabled_rules > 0,
                     event_service="validation_only" if ready else "unavailable")
+
+
+@router.get("/detection/health")
+def detection_health() -> detection_engine.Stats:
+    """Report persistent synthetic processing counts and executable rules."""
+    return detection_engine.stats()
+
+
+@router.post("/detection/evaluate")
+def evaluate(request: detection_engine.EvaluationRequest) -> list[detection_engine.Result]:
+    """Evaluate the oldest 1–50 unevaluated simulation records. Never reads real events."""
+    return detection_engine.process(request.limit)
 
 
 @router.get("/summary")
@@ -46,21 +59,47 @@ class Filters:
 
 
 @router.get("/events", response_model=s.Page[s.Event])
-def events(filters: Filters = Depends()):
-    """List recorded events newest first. Evidence remains internal."""
-    return repository.page("events", *filters.args)
+def events(filters: Filters = Depends(), device_id: s.Identifier | None = None,
+           category: str | None = Query(None, min_length=1, max_length=64)):
+    """List recorded event metadata newest first with optional exact filters."""
+    return repository.page("events", *filters.args, device_id=device_id, category=category)
+
+
+@router.get("/simulation/scenarios")
+def scenarios() -> list[simulation.Scenario]:
+    """Synthetic scenario definitions. No actions are performed on devices."""
+    return list(simulation.CATALOG.values())
+
+
+@router.get("/simulation/devices")
+def targets() -> list[integration.Device]:
+    """Eligible virtual inventory. Browser-session availability is unknown."""
+    return list(simulation.targets())
+
+
+@router.post("/simulation/events", status_code=201)
+def generate(request: simulation.Request) -> simulation.Batch:
+    """Atomically store and evaluate 1–10 synthetic events. Seed controls evidence values only."""
+    return simulation.generate(request)
+
+
+@router.get("/simulation/events/{event_id}/evidence", responses={404: {"description": "No synthetic evidence"}})
+def evidence(event_id: s.Identifier) -> simulation.Evidence:
+    """Only validated synthetic scenario evidence is returned."""
+    return simulation.evidence(event_id)
 
 
 @router.get("/rules", response_model=s.Page[s.Rule])
-def rules(filters: Filters = Depends()):
-    """List stored rule definitions. Rule execution is disabled."""
-    return repository.page("rules", *filters.args)
+def rules(filters: Filters = Depends(), category: str | None = Query(None, min_length=1,max_length=64)):
+    """List stored rules with registered educational conditions and versions."""
+    return repository.page("rules", *filters.args, category=category)
 
 
 @router.get("/alerts", response_model=s.Page[s.Alert])
-def alerts(filters: Filters = Depends()):
-    """List recorded alerts including resolved alerts."""
-    return repository.page("alerts", *filters.args)
+def alerts(filters: Filters = Depends(), category: str | None = Query(None, min_length=1,max_length=64),
+           device_id: s.Identifier | None = None):
+    """List alerts with explanations. Use the simulation evidence route with event_id."""
+    return repository.page("alerts", *filters.args, category=category, device_id=device_id)
 
 
 @router.get("/incidents", response_model=s.Page[s.Incident])
