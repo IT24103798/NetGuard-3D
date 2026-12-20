@@ -390,8 +390,6 @@ nav a.active {
   padding: 10px 14px; border-radius: 8px; margin: 4px 6px 4px 0; cursor: pointer;
 }
 .interfaces button:hover, .open-lab:hover { background: #156183; }
-.security-slot { margin: 18px 0; padding: 14px; border: 1px dashed #39516d; border-radius: 10px; }
-.security-slot h2 { color: #aec2d9; font-size: 14px; font-weight: 500; margin: 0; }
 @media (max-width: 600px) {
   .modes a { font-size: 12px; padding: 8px; }
   .app .sidebar { display: none; }

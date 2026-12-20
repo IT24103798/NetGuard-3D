@@ -31,7 +31,12 @@ with sync_playwright() as playwright:
     page.locator("summary").click()
     page.get_by_text("Automatically follow Wi-Fi").wait_for()
     requests = []
-    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE)
+    allowed = {BASE, *("http://127.0.0.1:8000/api/" + path for path in
+                       ("devices", "network/stats", "network/topology", "network/history",
+                        "virtual/configurations", "interfaces"))}
+    page.route("**/*", lambda route: route.continue_() if (
+               route.request.url.startswith(BASE) or
+               (route.request.method == "GET" and route.request.url in allowed))
                else (requests.append(route.request.url), route.abort()))
     visit("Virtual University", ".virtual-lab canvas")
     assert page.locator(".lab-device").count() == 28

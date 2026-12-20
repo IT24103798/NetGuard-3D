@@ -1,10 +1,11 @@
-"""Phase 22 additive SQLite migration. No seed data."""
+"""Additive security migrations and built-in simulation rule registration."""
 from contextlib import closing
 from datetime import datetime, timezone
 import sqlite3
 from uuid import uuid4
 
 import database
+from . import rules
 
 # Composite references enforce source and device agreement between related rows.
 FIELDS = {
@@ -70,6 +71,23 @@ def definitions():
         for i, key in enumerate(keys):
             index = f"idx_{table}_{i}"
             yield index, f"CREATE INDEX {index} ON {table} ({key})"
+    yield "security_rule_definitions", """CREATE TABLE security_rule_definitions (
+        rule_id TEXT PRIMARY KEY NOT NULL REFERENCES security_rules(id),
+        version INTEGER NOT NULL CHECK(version>0),
+        category TEXT NOT NULL,
+        description TEXT NOT NULL)"""
+    yield "security_evaluations", """CREATE TABLE security_evaluations (
+        event_id TEXT PRIMARY KEY NOT NULL REFERENCES security_events(id),
+        evaluated_at TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK(outcome IN ('matched','benign','ambiguous','invalid','disabled')),
+        rule_id TEXT REFERENCES security_rules(id),
+        rule_version INTEGER,
+        category TEXT,
+        explanation TEXT NOT NULL,
+        evidence_id TEXT REFERENCES security_evidence(id),
+        alert_id TEXT UNIQUE REFERENCES security_alerts(id),
+        CHECK((outcome='matched') = (alert_id IS NOT NULL)))"""
+    yield "idx_evidence_event", "CREATE INDEX idx_evidence_event ON security_evidence (event_id, source)"
 
 
 def verify(conn):
@@ -100,10 +118,10 @@ def initialize():
                 missing.append(sql)
             elif existing[name] != sql:
                 raise sqlite3.DatabaseError("Unexpected security schema, migration cancelled")
-        if not missing:
-            return None
-        path = backup()
+        path = backup() if missing else None
         for statement in missing:
             conn.execute(statement)
-        verify(conn)
+        rules.initialize(conn)
+        if missing:
+            verify(conn)
         return path

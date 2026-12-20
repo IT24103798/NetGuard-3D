@@ -1,0 +1,69 @@
+.security-slot { margin: 24px 0; color: var(--muted); font-size: 14px; }
+.security-slot header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.security-slot h2, .security-slot h3 { margin: 0; color: #eef6ff; }
+.security-slot h2 { font-size: 19px; margin-right: auto; }
+.security-slot h3 { font-size: 16px; margin-bottom: 16px; }
+.security-slot select, .security-slot button {
+  background: #0d2036; border: 1px solid #30506b; border-radius: 8px; color: #d0e5f9;
+  font-size: 14px; padding: 9px 12px; cursor: pointer;
+}
+.security-slot button { color: var(--cyan); background: #10354a; }
+.security-slot button:hover { border-color: var(--cyan); }
+.security-slot button:disabled { opacity: .55; cursor: wait; }
+.sec-note { padding: 16px 20px; border-left: 3px solid #edbb66; background: #172234; margin: 20px 0; border-radius: 4px 12px 12px 4px; }
+.sec-note strong, .security-slot [role=alert], .sec-panel dd[data-state=unavailable] { color: #ffd28c; }
+.sec-note p { margin: 6px 0 0; line-height: 1.6; }
+.sec-totals, .sec-columns { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin: 0 0 16px; }
+.sec-totals > div, .sec-panel { padding: 20px; background: #0d1d32; border: 1px solid var(--edge); border-radius: 14px; }
+.sec-totals dt { display: flex; gap: 9px; align-items: center; }
+.sec-totals svg { width: 19px; flex: none; fill: none; stroke: var(--cyan); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sec-totals dd { font-size: 32px; font-weight: 650; color: white; margin: 12px 0 0; overflow-wrap: anywhere; }
+.sec-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.sec-panel dl { margin: 0; }
+.sec-panel dl div, .sec-panel p { border-top: 1px solid var(--edge); padding: 12px 0; margin: 0; }
+.sec-panel dl div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sec-panel dd { color: var(--cyan); margin: 0; }
+.sec-simulation { display: grid; gap: 16px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.sec-simulation .sec-panel { min-width: 0; }
+.sec-simulation header { justify-content: space-between; margin-bottom: 14px; }
+.sec-simulation h3 { margin: 0; }
+.sec-simulation fieldset, .sim-filters {
+  display: grid; grid-template-columns: 1fr 1.2fr 120px; gap: 14px;
+  padding: 0; margin: 8px 0 18px; border: 0; min-width: 0;
+}
+.sim-filters { grid-template-columns: .7fr 1fr 1.2fr; }
+.sec-simulation label { display: grid; gap: 7px; min-width: 0; }
+.sec-simulation select, .sec-simulation input {
+  min-width: 0; width: 100%; box-sizing: border-box; background: #081628; color: #deedff;
+  padding: 10px; border: 1px solid #30506b; border-radius: 8px; font-size: 14px;
+}
+.sim-action, .sim-log footer { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 14px 0; }
+.sim-action button { background: var(--cyan); color: #081628; font-weight: 650; }
+.sim-source, .sec-simulation [role=status], .sim-log h3 span { color: var(--cyan); }
+.sim-log details { border-top: 1px solid var(--edge); }
+.sim-log summary { display: grid; align-items: center; gap: 8px; grid-template-columns: 1.5fr 1fr .75fr 1.3fr; padding: 15px 0; cursor: pointer; }
+.sim-log summary strong { color: #e3efff; }
+.sim-log summary strong::before { content: "＋ "; color: var(--cyan); }
+.sim-log details[open] summary strong::before { content: "− "; }
+.sim-log time { font-size: 12px; }
+.sec-detection { margin-bottom: 16px; min-width: 0; overflow-wrap: anywhere; }
+.sec-detection header { margin: 0 0 12px; }
+.sec-detection h3 { margin: 0 auto 0 0; }
+.sec-detection select { max-width: 100%; }
+.detection-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.detection-stats b { color: var(--cyan); font-size: 19px; margin-right: 4px; }
+.detection-stats button { margin-left: auto; }
+.sim-log .detection-rules summary { display: block; }
+.detection-rules { margin-bottom: 12px; }
+.sim-log pre { white-space: pre-wrap; padding: 16px; border-radius: 8px; color: #bce9fa; background: #071120; }
+@media (max-width: 950px) {
+  .sec-simulation fieldset, .sim-filters { grid-template-columns: 1fr; }
+  .sim-log summary { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1150px) { .sec-totals { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 720px) {
+  .sec-columns { grid-template-columns: 1fr; }
+  .sec-totals > div { padding: 14px; }
+  .security-slot h2 { width: 100%; }
+  .security-slot select { flex: 1; }
+}

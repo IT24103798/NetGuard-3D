@@ -126,7 +126,7 @@ export default function DashboardShell({ mode, navigate, children }) {
           {sections.map(([key,label,path]) => (
             <a key={key} href={key === "overview" ? "./" : `?mode=${key}`}
                aria-current={current === key ? "page" : undefined}>
-              <Icon path={path} /><span>{label}{key === "security" && <small>Coming Soon</small>}</span>
+              <Icon path={path} /><span>{label}</span>
             </a>
           ))}
         </nav>

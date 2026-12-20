@@ -45,6 +45,9 @@ class EventInput(Event):
 class Rule(Record):
     name: Identifier
     status: Literal["draft", "enabled", "disabled"]
+    version: int | None = None
+    category: str | None = None
+    description: str | None = None
 
 
 class Alert(Record):
@@ -54,6 +57,11 @@ class Alert(Record):
     incident_id: Identifier | None
     severity: Literal["low", "medium", "high", "critical"]
     status: Literal["active", "acknowledged", "resolved"]
+    category: str | None = None
+    explanation: str | None = None
+    rule_version: int | None = None
+    evidence_id: str | None = None
+    risk_status: Literal["unclassified"] = "unclassified"
 
 
 class Incident(Record):
@@ -82,7 +90,7 @@ class Health(BaseModel):
     database: Status
     integration: Status
     event_service: Literal["validation_only", "unavailable"]
-    detection_enabled: Literal[False] = False
+    detection_enabled: bool = False
 
 
 T = TypeVar("T")

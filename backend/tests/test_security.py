@@ -44,7 +44,7 @@ def test_preservation_and_restore(tmp_path):
     with closing(database.get_connection()) as db:
         models.verify(db)
         assert db.execute("SELECT COUNT(*) FROM monitoring_samples").fetchone()[0] == 1
-        assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'security_%'").fetchall()) == 7
+        assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'security_%'").fetchall()) == 9
 
 
 def test_backup_failure_aborts(monkeypatch):
@@ -60,13 +60,18 @@ def test_backup_failure_aborts(monkeypatch):
 def test_empty_read_only(client):
     paths = client.get("/openapi.json").json()["paths"]
     security = {key for key in paths if key.startswith(BASE)}
-    assert len(security) == 7 and all(set(paths[k]) == {"get"} for k in security)
+    assert len(security) == 13
+    assert {k for k in security if set(paths[k]) != {"get"}} == {BASE + "/simulation/events", BASE + "/detection/evaluate"}
+    assert set(paths[BASE + "/simulation/events"]) == {"post"}
     assert client.get(BASE + "/health").json() == dict(database="available", integration="available",
-                                                       event_service="validation_only", detection_enabled=False)
+                                                       event_service="validation_only", detection_enabled=True)
     assert not any(client.get(BASE + "/summary").json().values())
     for endpoint in ("events", "rules", "alerts", "incidents"):
         url = BASE + "/" + endpoint
-        assert client.get(url).json() == dict(items=[], total=0, limit=25, offset=0)
+        if endpoint == "rules":
+            assert client.get(url).json()["total"] == 7
+        else:
+            assert client.get(url).json() == dict(items=[], total=0, limit=25, offset=0)
         assert client.post(url).status_code == 405
         assert client.get(url + "?limit=101").status_code == 422
         assert client.get(url + "?offset=-1").status_code == 422
