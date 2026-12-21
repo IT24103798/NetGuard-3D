@@ -4,7 +4,7 @@ export function utc(value) {
 
 export const pages = {
   overview:"SOC Overview", alerts:"Security Alerts", events:"Security Events",
-  simulation:"Security Simulation", rules:"Detection Rules", risk:"Risk Assessment", incidents:"Incident Investigation", responses:"Response Management"
+  simulation:"Security Simulation", rules:"Detection Rules", risk:"Risk Assessment", incidents:"Incident Investigation", responses:"Response Management", analytics:"Security Analytics and Reports", local:"Real Local Security Monitoring"
 };
 
 export const periods = {"24h":"Last 24 hours","7d":"Last 7 days","30d":"Last 30 days",all:"All time"};

@@ -1,6 +1,8 @@
 import {useEffect,useState} from "react";
 import {pages,periods,socHref} from "./socRoutes";
 import {Incidents} from "./Incidents";
+import LocalMonitoring from "./LocalMonitoring";
+import SecurityAnalytics from "./SecurityAnalytics";
 import Responses from "./Responses";
 import SecuritySimulation from "./SecuritySimulation";
 import SocOverview from "./SocOverview";
@@ -28,11 +30,11 @@ export default function Cybersecurity({route,navigate}) {
       <div><span className="ng-caption">Security operations</span><h1>{pages[page]}</h1></div>
       <div className="soc-tools">
         {!simulation && <>
-          {page!=="rules" && page!=="responses" && !route.caseId && <select aria-label="Security data source" value={source} onChange={e=>change({source:e.target.value})}>
+          {page!=="local" && page!=="analytics" && page!=="rules" && page!=="responses" && !route.caseId && <select aria-label="Security data source" value={source} onChange={e=>change({source:e.target.value})}>
             <option value="">All sources</option><option value="simulation">Simulation</option>
             <option value="real_local">Real local</option>
           </select>}
-          {page!=="rules" && page!=="responses" && !route.caseId && <select aria-label="Time range" value={period} onChange={e=>change({period:e.target.value})}>
+          {page!=="local" && page!=="analytics" && page!=="rules" && page!=="responses" && !route.caseId && <select aria-label="Time range" value={period} onChange={e=>change({period:e.target.value})}>
             {Object.entries(periods).map(([key,label])=><option key={key} value={key}>{label}</option>)}
           </select>}
           <button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{auto ? "Auto · 60s" : "Auto · Off"}</button>
@@ -45,6 +47,8 @@ export default function Cybersecurity({route,navigate}) {
     {simulation && <SecuritySimulation refresh={revision} onGenerated={reload}/>}
     {simulation && <Pending {...props}/>}
     {page==="rules" && <Rules revision={revision} reload={reload}/>}
+    {page==="local" && <LocalMonitoring revision={revision} reload={reload}/>}
+    {page==="analytics" && <SecurityAnalytics {...props}/>}
     {page==="responses" && <Responses key={route.device+":"+route.alert} alertId={route.alert} initial={route.device} {...props}/>}
     {page==="incidents" && <Incidents key={route.caseId??source+period} caseId={route.caseId} {...props}/>}
     {page==="risk" && <RiskPage key={source+period} {...props}/>}

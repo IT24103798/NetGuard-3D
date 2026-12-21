@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 import integration
 from local_access import require_dashboard
-from . import response_service, incident_service, detection_engine, event_service, repository, schemas as s, simulation, risk_engine, overview
+from . import local_monitor, analytics_service, report_service, response_service, incident_service, detection_engine, event_service, repository, schemas as s, simulation, risk_engine, overview
 
 
 def no_cache(response: Response):
@@ -126,6 +126,9 @@ def alerts(filters: Filters = Depends(), category: str | None = Query(None, min_
 
 router.include_router(incident_service.router)
 router.include_router(response_service.router)
+router.include_router(local_monitor.router)
+router.include_router(analytics_service.router)
+router.include_router(report_service.router)
 
 
 @router.get("/devices/{device_id}/status", responses={404: {"description": "Unknown device"}})

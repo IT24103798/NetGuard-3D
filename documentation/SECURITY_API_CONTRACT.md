@@ -1,4 +1,31 @@
-# Security API contract · Phases 22–29
+# Security API contract · Phases 22–31
+
+## Phase 31 local monitoring
+
+All calls require the existing approved Origin and loopback client. The source is real_local and the target is always pc-01.
+
+| Method and path under /api/security | Result |
+|---|---|
+| GET /local/health | Enabled, collecting, interval seconds, health, last attempt and success UTC, device, source and last saved event ID |
+| GET /local/status | Health plus the most recent sample, null before a successful read |
+| GET /local/observations | Saved snapshots with validated evidence. Optional event_id, limit 1-100 and offset |
+| POST /local/control | JSON action enable, disable, refresh or interval with interval in seconds (integer 60-3600, default 300). Returns session status. Collection runs asynchronously |
+
+Reads never enable the monitor. Invalid requests return 422, conflicting state 409 and premature refresh 429. CPU and RAM are percentages. Sent and received are aggregate byte counters. Windows fields can return restricted, unavailable or unsupported. Update counts use offline catalog metadata. Authentication counts cover the last hour with a cap of 500. See [privacy limits](SECURITY_PRIVACY_AND_LIMITATIONS.md).
+
+## Phase 30 read-only analytics and reports
+
+All paths use /api/security with the existing localhost and dashboard Origin checks.
+
+| GET path | Result |
+|---|---|
+| /analytics/summary | Filters, summary, activity, severity, categories, rules, ranked devices, zones, incident statuses, response actions, latest history and selector options |
+| /reports | Catalog of six reports with IDs, titles, descriptions, fields and maximum rows |
+| /reports/{report_type}/export | UTF-8 CSV attachment for events, alerts, devices, incidents, responses or executive |
+
+Summary and export share source (simulation by default or real_local), period (24h default, 7d, 30d, 90d or custom), optional end, device_id, category, severity, faculty and status. Faculty accepts Computing, Engineering, Server Room, Core and Unassigned. Status uses incident states. Supply timezone-aware start and end for custom windows of up to 366 days. End is exclusive. For rolling downloads pass the summary end to pin the same interval. Invalid input returns 422. CSV limit defaults to 5000 and accepts 1 through 5000. Excess rows return 413 with no partial file. Empty detail reports contain only column names.
+
+See [metric definitions](SECURITY_METRIC_DEFINITIONS.md) and [report fields](SECURITY_REPORTING_USER_GUIDE.md).
 
 ## Phase 29 virtual response
 
@@ -33,7 +60,7 @@ Status progresses from open to investigating to resolved to closed. Both final s
 
 The overlay reuses GET /summary?source=simulation&period=all&priority_limit=100. The client checks priority_total against unique returned rows and reconciles active_alerts before displaying zero counts. The selected device uses GET /alerts with source=simulation, device_id, limit=3 and sort=newest. Expanding an alert loads the existing validated synthetic evidence route. The SOC detail link searches by alert ID. No endpoint, write permission or response schema changed.
 
-Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes cover synthetic generation, pending detection, synthetic scoring and explicit investigation and simulation response decisions.
+Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes cover synthetic generation, pending detection, synthetic scoring and explicit investigation and simulation response decisions, plus opt-in local monitoring controls and resulting observations.
 
 | GET path | Meaning |
 |---|---|

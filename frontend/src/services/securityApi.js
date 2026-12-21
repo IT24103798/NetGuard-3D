@@ -1,3 +1,29 @@
+export async function localControl(action,interval) {
+  const response=await fetch(base+"/local/control",{method:"POST",signal:AbortSignal.timeout(12000),
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({action,interval})});
+  const result=await response.json();
+  if (!response.ok) throw Error(typeof result.detail==="string"?result.detail:"Check the collection interval.");
+  return result;
+}
+
+export function reportQuery(filters) {
+  return new URLSearchParams(Object.entries(filters).filter(([key,value])=>
+    value!=null && value!=="" && (key!=="start" || filters.period==="custom")));
+}
+
+export async function downloadReport(id,filters) {
+  const response=await fetch(base+"/reports/"+encodeURIComponent(id)+"/export?"+reportQuery(filters),
+    {cache:"no-store",signal:AbortSignal.timeout(30000)});
+  if (response.status===413) throw Error("More than 5,000 records. Narrow the filters.");
+  if (!response.ok) throw Error("Export unavailable. Refresh and retry.");
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="netguard-"+id+".csv";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 export async function confirmResponse(body) {
   const response=await fetch(base+"/responses",{method:"POST",signal:AbortSignal.timeout(12000),
     headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,confirmed:true,source:"simulation"})});

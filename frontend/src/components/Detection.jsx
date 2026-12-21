@@ -1,3 +1,4 @@
+import {LocalEvidence} from "./LocalMonitoring";
 import {CaseSelection} from "./Incidents";
 import {sceneHref} from "../services/deviceSecurity";
 import {useState} from "react";
@@ -45,7 +46,7 @@ function Record({item,alert,expanded}) {
       <Device id={item.device_id}/>
       <strong>Supporting evidence</strong>
       {item.source==="simulation" && (!alert || item.evidence_id) ?
-        <Evidence id={alert?item.event_id:item.id}/> : <p>Evidence unavailable</p>}
+        <Evidence id={alert?item.event_id:item.id}/> : item.source==="real_local" && item.category==="Local security snapshot"?<LocalEvidence id={alert?item.event_id:item.id}/>:<p>Evidence unavailable</p>}
     </article>}
   </details>;
 }

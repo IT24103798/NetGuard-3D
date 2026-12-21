@@ -60,9 +60,9 @@ def test_backup_failure_aborts(monkeypatch):
 def test_empty_read_only(client):
     paths = client.get("/openapi.json").json()["paths"]
     security = {key for key in paths if key.startswith(BASE)}
-    assert len(security) == 23
+    assert len(security) == 30
     assert {k for k in security if set(paths[k]) != {"get"}} == {BASE + "/simulation/events", BASE + "/detection/evaluate", BASE + "/risk/evaluate",
-        BASE+"/responses", BASE+"/incidents", *(BASE+"/incidents/{incident_id}/"+x for x in ("status","notes","alerts"))}
+        BASE+"/local/control", BASE+"/responses", BASE+"/incidents", *(BASE+"/incidents/{incident_id}/"+x for x in ("status","notes","alerts"))}
     assert set(paths[BASE + "/simulation/events"]) == {"post"}
     assert client.get(BASE + "/health").json() == dict(database="available", integration="available",
                                                        event_service="validation_only", detection_enabled=True)

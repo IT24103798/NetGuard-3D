@@ -14,6 +14,7 @@ from monitoring_service import monitoring_service
 from resource_routes import router as resource_router
 from integration import router as integration_router
 from security import models as security_models, repository as security_repository
+from security.local_monitor import monitor, Control
 from security.routes import router as security_router
 from fastapi.responses import JSONResponse
 from resources import resource_sampler
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI):
 
         # Stop monitoring when backend shuts down
         await asyncio.gather(
+            asyncio.to_thread(monitor.control, Control(action='disable')),
             asyncio.to_thread(monitoring_service.stop),
             asyncio.to_thread(resource_sampler.stop),
         )

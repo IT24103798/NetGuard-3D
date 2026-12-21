@@ -1,0 +1,7 @@
+.local-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin-top:14px}
+.local-grid section {padding:14px;background:#0a182b;border:1px solid #264461;border-radius:10px;line-height:1.65;color:#c6d8e9}
+.local-grid h3 {margin-bottom:6px;color:var(--cyan)}
+.local-panel .soc-tools {margin:12px 0}
+.local-panel .soc-tools input {max-width:110px}
+.local-panel header {margin-bottom:14px}
+.local-warning {color:#ffd586}

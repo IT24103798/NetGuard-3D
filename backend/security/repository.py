@@ -115,7 +115,7 @@ def page(name, source, limit, offset, device_id=None, category=None, severity=No
     order = "rec.timestamp DESC, rec.id"
     category_column = "rec.category"
     if name == "events":
-        table += " LEFT JOIN security_evaluations d ON d.event_id=rec.id AND rec.source='simulation'"
+        table += " LEFT JOIN security_evaluations d ON d.event_id=rec.id"
         fields += ", d.outcome, d.explanation AS detection_explanation, d.rule_id, d.alert_id"
     elif name == "rules":
         table += " LEFT JOIN security_rule_definitions d ON d.rule_id=rec.id"

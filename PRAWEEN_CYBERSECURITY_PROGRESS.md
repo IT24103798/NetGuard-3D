@@ -12,4 +12,6 @@
 | 27 · Interactive 3D threat visualization | Implemented 21 December 2026. Campus, logical topology and Computing Lab overlays. | [Report](documentation/PHASE_27_3D_THREAT_VISUALIZATION.md) · [Guide](documentation/3D_SECURITY_OVERLAY_GUIDE.md) |
 | 28 · Incident investigation | Completed 21 December 2026. 212 backend tests, 197 frontend tests and five browser scripts passed. | [Report](documentation/PHASE_28_INCIDENT_MANAGEMENT.md) and [Guide](documentation/INCIDENT_INVESTIGATION_USER_GUIDE.md) |
 | 29 · Virtual response and recovery | Implemented 21 December 2026. 214 backend and 199 frontend tests passed. | [Report](documentation/PHASE_29_VIRTUAL_SECURITY_RESPONSE.md) and [Guide](documentation/SECURITY_RESPONSE_USER_GUIDE.md) |
-| 30–32 | Not started | Await phase specifications. |
+| 30 · Security analytics and reports | Implemented 21 December 2026. Six CSV reports, 225 backend tests and 200 frontend tests passed. | [Report](documentation/PHASE_30_SECURITY_ANALYTICS.md) and [Guide](documentation/SECURITY_REPORTING_USER_GUIDE.md) |
+| 31 · Real local security monitoring | Implemented 21 December 2026. Opt-in backend host only. | [Report](documentation/PHASE_31_REAL_LOCAL_SECURITY_MONITORING.md) and [Guide](documentation/LOCAL_SECURITY_MONITORING_GUIDE.md) |
+| 32 | Not started | Await phase specifications. |

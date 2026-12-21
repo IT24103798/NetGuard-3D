@@ -138,11 +138,7 @@ export default function DashboardShell({ mode, navigate, children, url }) {
             {Object.entries(pages).map(([id,name]) => <a key={id} href={socHref(id,route??{source:"simulation",period:"all"})}
               aria-current={route?.page===id ? "page" : undefined}>{name}</a>)}
             <a href="?mode=lab&security=1" aria-current={threats?"page":undefined}>3D Threat Visualization</a>
-            <details open><summary>Upcoming · Unavailable</summary>
-              {[
-                "Security Analytics and Reports"].map((name,index) =>
-                <span aria-disabled="true" key={name}>{name}<small>Phase {30+index} · Unavailable</small></span>)}
-            </details>
+
           </div>}
         </nav>
       </aside>

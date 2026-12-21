@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {pages,socHref,socRoute,utc} from "../src/components/socRoutes.js";
-import {socRead,writeIncident} from "../src/services/securityApi.js";
+import {localControl,reportQuery,socRead,writeIncident} from "../src/services/securityApi.js";
+
+test("local monitoring uses explicit controls without a target",async t=>{
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    assert.ok(url.endsWith("/local/control"));
+    assert.equal(options.method,"POST");
+    assert.deepEqual(JSON.parse(options.body),{action:"refresh",interval:60});
+    return Response.json({detail:"Wait"},{status:429});
+  });
+  await assert.rejects(localControl("refresh",60),/Wait/);
+});
+
+test("report links pin rolling windows and preserve custom boundaries",()=>{
+  const scope={source:"simulation",period:"7d",start:"a",end:"b",category:"A & B",severity:null};
+  assert.deepEqual(Object.fromEntries(reportQuery(scope)),{source:"simulation",period:"7d",end:"b",category:"A & B"});
+  assert.equal(reportQuery({...scope,period:"custom"}).get("start"),"a");
+});
 
 test("incident links and explicit status changes",async t=>{
   const route=socRoute(new URL("http://localhost/?mode=security&tab=incidents&case=abc"));

@@ -1,3 +1,4 @@
+import {LocalEvidence} from "./LocalMonitoring";
 import {useState} from "react";
 import {socRead,writeIncident} from "../services/securityApi";
 import {sceneHref} from "../services/deviceSecurity";
@@ -67,7 +68,7 @@ function Finding({alert:a,event}) {
     {a.source==="simulation" && <a href={"?mode=security&tab=responses&device="+encodeURIComponent(a.device_id)+"&alert="+encodeURIComponent(a.id)}>Manage virtual response</a>}
     <RiskDetails item={a}/>
     {open && (a.source==="simulation" && a.evidence_id ? <Evidence id={a.event_id}/> :
-      <small>Validated synthetic evidence unavailable</small>)}
+      a.source==="real_local" && a.category==="Local security snapshot"?<LocalEvidence id={a.event_id}/>:<small>Evidence unavailable</small>)}
   </details>;
 }
 

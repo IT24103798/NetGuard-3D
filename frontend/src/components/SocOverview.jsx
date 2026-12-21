@@ -82,7 +82,7 @@ export default function SocOverview({source,period,revision,reload}) {
   const {summary,health,categories,identities}=data;
   return <>
     <div className="soc-health">
-      <span data-ok={health.detection_enabled}>Detection {health.detection_enabled?"enabled":"unavailable"} · Synthetic only</span>
+      <span data-ok={health.detection_enabled}>Detection {health.detection_enabled?"enabled":"unavailable"} · Simulation rules</span>
       <span data-ok={health.database==="available"}>Database {health.database}</span>
       <span data-ok={health.integration==="available"}>Integration {health.integration}</span>
       <span data-ok={health.event_service==="validation_only"}>Events · {health.event_service==="validation_only"?"Validation only":"Unavailable"}</span>

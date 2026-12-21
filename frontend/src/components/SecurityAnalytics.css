@@ -1,0 +1,16 @@
+.security-analytics {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.analytics-filters {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.analytics-filters label {display:grid;gap:4px;min-width:0;font-size:13px}
+.analytics-filters select,.analytics-filters input {min-width:0;width:100%;color-scheme:dark}
+.analytics-filters input {padding:9px;background:#0d2036;color:white;border:1px solid #30506b;border-radius:8px}
+.analytics-scope {font-variant-numeric:tabular-nums}
+.security-analytics .soc-category progress {accent-color:currentColor}
+.report-center details {font-size:12px;color:#96c4e2}
+@media print {
+  body:has(.security-analytics) :is(.ng-sidebar,.soc-tools,.analytics-filters,.report-center,.soc-values) {display:none}
+  body:has(.security-analytics) .ng-content {margin:0}
+  body:has(.security-analytics) * {background:white!important;color:#122339!important;box-shadow:none!important}
+  .security-analytics section {break-inside:avoid}
+  .security-analytics .soc-pair {display:block}
+  .security-analytics .soc-plot text {fill:#122339}
+}

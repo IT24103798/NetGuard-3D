@@ -31,7 +31,7 @@ class Stats(BaseModel):
 def stats():
     with repository.connection() as db:
         processed, alerts = db.execute(
-            "SELECT COUNT(*), COUNT(alert_id) FROM security_evaluations").fetchone()
+            "SELECT COUNT(*), COUNT(alert_id) FROM security_evaluations d JOIN security_events e ON e.id=d.event_id WHERE e.source='simulation'").fetchone()
         total = db.execute("SELECT COUNT(*) FROM security_events WHERE source='simulation'").fetchone()[0]
         return Stats(processed=processed, pending=total-processed,
                      enabled_rules=len(rules.enabled(db)), generated_alerts=alerts)
