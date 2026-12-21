@@ -1,4 +1,5 @@
 """Chrome + temporary SQLite. Only simulation fixtures in the isolated TestClient."""
+import csv
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -20,10 +21,9 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
     database.init_db()
     models.initialize()
     client=TestClient(app,client=("127.0.0.1",5001),headers={"Origin":origin})
-    for device in (pc,"dns-server"):
+    for device in ("dns-server",):
         result=client.post(base+"simulation/events",json=dict(device_id=device,scenario_id="malware",count=1,seed=2))
         assert result.status_code==201
-    assessment=client.get(base+"alerts",params={"device_id":pc}).json()["items"][0]
     browser=driver.chromium.launch(channel="chrome",headless=True,args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":1440,"height":1050},service_workers="block")
     page.set_default_timeout(10000)
@@ -64,7 +64,15 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
         if(args[4]===41 && this.canvas.isConnected) window.roomDraws++;
         return draw.apply(this,args);
       };""")
-    page.goto(origin+"/?mode=security")
+    page.goto(origin+"/?mode=security&tab=simulation")
+    page.get_by_role("combobox",name="Scenario").select_option("malware")
+    page.get_by_role("combobox",name="Virtual device").select_option(pc)
+    page.get_by_role("button",name="Generate synthetic event",exact=True).click()
+    expect(page.locator(".sec-simulation")).to_contain_text("1 matched")
+    assessment=client.get(base+"alerts",params={"device_id":pc}).json()["items"][0]
+    assert assessment["risk_score"] is not None and assessment["source"]=="simulation"
+    page.locator(".soc-nav").get_by_text("SOC Overview",exact=True).click()
+    expect(page.locator(".soc-ring b")).to_have_text("2")
     page.get_by_role("link",name="3D Threat Visualization").click()
     expect(page.locator(".twin-building")).to_have_count(3)
     expect(page.locator(".threat-status")).to_contain_text("unavailable")
@@ -160,11 +168,36 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     page.locator(".response-controls a").filter(has_text="View in 3D").click()
     expect(page.locator(".threat-details")).to_contain_text("Virtual response: isolated")
+    expect(page.locator("#pc-info")).to_contain_text("NOT REACHABLE")
     page.get_by_text("Response history",exact=True).click()
     respond("Record recovery review")
     respond("Restore virtual connectivity")
     page.locator(".response-controls a").filter(has_text="View in 3D").click()
     expect(page.locator(".threat-details")).to_contain_text("Virtual response: normal")
+    expect(page.locator("#pc-info")).not_to_contain_text("NOT REACHABLE")
+    expect(page.locator("#pc-info")).to_contain_text("REACHABLE")
+    page.set_viewport_size({"width":1280,"height":800})
+    page.get_by_role("link",name="Related case",exact=True).click()
+    page.get_by_label("Case action").select_option("resolved")
+    page.get_by_label("Decision note").fill("Reviewed evidence and verified virtual recovery")
+    page.get_by_text("Update status",exact=True).click()
+    expect(page.locator(".case-box ol")).to_contain_text("verified virtual recovery")
+    case_id=client.get(base+"incidents").json()["items"][0]["id"]
+    timeline=client.get(base+"incidents/"+case_id+"/timeline").json()["items"]
+    assert timeline[-1]["status"]=="resolved" and all(x["audit_id"] for x in timeline)
+    actions=client.get(base+"responses").json()["items"]
+    assert [a["action"] for a in actions]==["restore","review","isolate","acknowledge"]
+    assert all(a["audit_id"] and a["device_id"]==pc for a in actions)
+    page.locator(".soc-nav").get_by_text("Security Analytics and Reports",exact=True).click()
+    expect(page.locator(".report-center")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as report:
+        page.get_by_role("button",name="Download Incident investigation").click()
+    with report.value.path().open(encoding="utf-8-sig",newline="") as stream:
+        rows=list(csv.DictReader(stream))
+        assert len(rows)==1 and rows[0]["id"]==case_id and rows[0]["status"]=="resolved"
+        assert pc in rows[0]["devices"] and rows[0]["filter_source"]=="simulation"
+    print("Phase 32 PC-40 generation through resolution, audit and CSV passed")
     assert not errors,errors
     print("SOC, response retry, cancel, acknowledgement, isolation, review, restoration, badges, filters, camera, evidence, PC draw, mobile and scene removal passed")
     browser.close()

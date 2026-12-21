@@ -1,6 +1,6 @@
-# NetGuard 3D Phase 14 | Windows setup for Kavindu
+# NetGuard 3D | Windows setup and validation
 
-Extract the ZIP completely. Open PowerShell in the extracted NetGuard_3D_Phase_14 folder containing backend, frontend and documentation. Start each terminal in this folder.
+Clone the repository or extract the full archive. Open PowerShell in the project root containing backend, frontend and documentation. Start each terminal in this folder.
 
 ## Install once
 
@@ -40,7 +40,7 @@ Open [NetGuard 3D](http://localhost:5173/). Keep both terminals running. Press C
 ## Check the installation
 
 - Open Real Network Monitoring and wait for the first sample. Check [API health](http://127.0.0.1:8000/api/health) if the dashboard says offline.
-- Open Virtual University, select Computing Faculty and choose Enter lab. The campus contains 28 nodes, 27 links and 105 represented PCs, including the 40 Computing Lab PCs. The virtual views can run with only the built frontend. Use a WebGL-capable browser.
+- Open Virtual University, select Computing Faculty and choose Enter lab. The campus contains 28 nodes, 27 links and 105 represented PCs, including the 40 Computing Lab PCs. Geometry can load offline. Simulated traffic pauses when the backend response state is unavailable. Use a WebGL-capable browser.
 - If port 5173 or 8000 is occupied, check for a server already running before starting another.
 
 ## Configure virtual devices
@@ -65,7 +65,7 @@ Push-Location backend
 Pop-Location
 node --test frontend/tests/*.test.mjs
 npm.cmd --prefix frontend run lint
-.\.venv-local\Scripts\python.exe -m pip install playwright
+.\.venv-local\Scripts\python.exe -m pip install playwright==1.66.1
 .\.venv-local\Scripts\python.exe documentation/check_navigation.py
 .\.venv-local\Scripts\python.exe documentation/check_phase14.py
 ```
@@ -88,3 +88,20 @@ REAL LOCAL DATA describes the FastAPI computer. Allow two samples for CPU and ne
 Choose Resource Monitor → [Virtual Computing Lab](http://127.0.0.1:5173/?mode=resources&tab=lab) (SIMULATION DATA). Select Normal or High independently of network workload. Select a virtual PC and apply 0–16 GiB in half-GiB steps. Clear override restores automatic demand for that PC. Try 14 GiB to see 8 GiB RAM, 4 GiB swap and 2 GiB unallocated. Search the inventory by name, ID or virtual IP and expand a name for details.
 
 Start the simulation to collect up to 300 observations at two-second simulated intervals. Pause freezes sampling while allowing manual edits. Reset clears temporary failures, resource history and overrides and returns to Normal. Refresh starts a fresh session. Saved device settings survive both. Disconnected PCs can compute. Suspended PCs keep their storage and overrides but release modeled RAM and swap.
+
+## Final integration checks
+
+Use Chrome installed locally. The optional Python Playwright dependency is pinned in the test instructions above. With both loopback servers running and the frontend rebuilt, run the complete browser set from the repository root.
+
+```powershell
+Get-ChildItem documentation/check_*.py | ForEach-Object {
+    .\.venv-local\Scripts\python.exe $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Browser regression failed" }
+}
+```
+
+Use the default campus for the timing and marker checks. The Phase 27 script now covers the complete Phase 32 synthetic case through CSV export. TestClient fixtures are isolated. The app itself continues recording ordinary local measurements. Never copy a private database into a release package.
+
+## Cybersecurity
+
+Open Cybersecurity Center. [The user manual](documentation/USER_MANUAL.md) links to simulation, investigations, virtual recovery, local monitoring and reporting. Local security observation is off after startup. Use one backend worker, without administrator privileges. For an existing installation, stop the app and keep a verified SQLite backup before upgrades. Security schema initialization performs its own verified pre-migration backup.

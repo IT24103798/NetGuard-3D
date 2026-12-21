@@ -742,3 +742,7 @@ Phase 18 is complete. [Resource monitoring and virtual memory](documentation/PHA
 Added a timed recovery regression in frontend/tests/resourceSession.test.mjs. At 2× speed PC-01 resumes a retained 14 GiB override after five simulated seconds. All 123 backend and 181 frontend tests passed (304 total, zero failed or skipped). Lint was clean and the production build succeeded. No application fixes required.
 
 Headless Edge and live loopback FastAPI used isolated databases. Both monitoring workers ran together. Automatic reconnect succeeded after the expected connection refusal. Navigation, analytics, 3D drag and zoom, failure states, configuration retention, resource charts and session controls were checked. Resource layouts were sampled at 375 and 1440 px. Physical mobile and native fullscreen remain unverified in this pass. Track bundle size, Three.js Clock and Starlette TestClient warnings for Phase 21.
+
+## Phase 32 integration review
+
+Combined campus, monitoring, virtual device configuration, network and resource regressions passed. The separate Phase 19 specification and sign-off were unavailable. See the [evidence matrix](documentation/FINAL_PROJECT_OVERVIEW.md) and [test report](documentation/FINAL_TEST_REPORT.md). This integration note does not replace the CSNE owner's acceptance.

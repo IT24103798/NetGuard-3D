@@ -1,17 +1,11 @@
 import {useResponseState} from "./lab/useResponseState";
-import NetworkAnalytics from "./analytics/NetworkAnalytics";
-import ResourceMonitor from "./resources/ResourceMonitor";
 import { useAnalyticsHistory } from "./analytics/useAnalyticsHistory";
 import Interfaces from "./components/Interfaces";
 import { useConfigurations } from "./lab/useConfigurations";
 import { DeviceEditor } from "./lab/DeviceEditor";
 import DashboardShell from "./components/DashboardShell";
-import ComputerLab from "./lab/ComputerLab";
-import VirtualLab from "./lab/VirtualLab.jsx";
-import { useState, useEffect} from "react";
+import { lazy, useState, useEffect} from "react";
 import "./App.css";
-import Network3D from "./Network3D";
-import NetworkCharts from "./components/NetworkCharts";
 
 import {
   getDevices,
@@ -22,6 +16,13 @@ import {
 
 import { buildAnalyticsSnapshot } from "./analytics/metrics.mjs";
 
+
+const Network3D = lazy(()=>import("./Network3D"));
+const NetworkCharts = lazy(()=>import("./components/NetworkCharts"));
+const NetworkAnalytics = lazy(()=>import("./analytics/NetworkAnalytics"));
+const ResourceMonitor = lazy(()=>import("./resources/ResourceMonitor"));
+const VirtualLab = lazy(()=>import("./lab/VirtualLab.jsx"));
+const ComputerLab = lazy(()=>import("./lab/ComputerLab"));
 
 function MonitoringDashboard() {
 

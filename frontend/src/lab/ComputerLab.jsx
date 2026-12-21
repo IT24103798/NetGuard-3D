@@ -628,6 +628,7 @@ function DeviceInfo({ device, links, settings }) {
         <div key={label}><dt>{label}</dt><dd>Not Available</dd></div>)}</dl>
     </>}
     <h4>Cybersecurity</h4>
-    <p>Coming Soon</p>
+    <a style={{color:"var(--cyan)"}} href={"?mode=computers&security=1&device="+encodeURIComponent(device.id)}>View security overlay</a>
+    <p>Virtual response: {device.responseBlock ?? "normal"}</p>
   </div>;
 }

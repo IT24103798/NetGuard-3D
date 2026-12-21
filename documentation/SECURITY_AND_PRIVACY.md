@@ -1,0 +1,11 @@
+# Security and privacy review
+
+Use this application for a trusted local educational demonstration. Bind both servers to loopback. The backend CORS allowlist is localhost and 127.0.0.1 on port 5173, credentials disabled. Protected routes check client and Origin. Several legacy network and lab GET routes are readable without that guard. Local endpoints can return IP addresses and interface information. CORS is a browser control, not operator authentication. Do not expose this deployment through port forwarding or an untrusted proxy.
+
+Security controls use validated models, source checks, bounded pagination and SQLite transactions. Reviewed queries bind data values and use fixed fields, tables and sort choices. Real-local and synthetic observations have separate source labels. Responses require confirmation, a matching simulated device, linked alert, case, reason and current version. Tests reject real devices under both source labels for every response verb. They do not change host connectivity.
+
+Existing monitoring uses loopback and locally selected interfaces, excluding reserved campus subnets. The additional security collector is opt-in and read-only. Review [local privacy limits](SECURITY_PRIVACY_AND_LIMITATIONS.md). Protect the database, backups and interface preferences. Avoid entering personal data in free-text fields. Exports use approved columns and CSV quoting. Spreadsheet formula prefixes are escaped. Raw evidence, investigation notes and response reasons stay out of exports.
+
+VITE_API_BASE_URL is public. Use the loopback default. The reviewed tracked-file inventory contained the frontend example environment file and no detected database, backup, installed dependency tree, private key file, build output or log. A targeted tracked-text pattern review found no matching credential assignments or key markers. This limited check does not certify Git history or arbitrary binary contents. Review staged changes before publishing. No offensive tests or external scans were performed.
+
+Dependency consistency was checked with pip check and npm ls. No advisory or supply-chain certification is claimed. Address the TestClient deprecation in a tested dependency update. Do not automatically upgrade dependencies before the demonstration.

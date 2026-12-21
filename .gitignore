@@ -1,5 +1,7 @@
 # Python
 .venv/
+.venv-local/
+.phase32-*/
 venv/
 __pycache__/
 *.py[cod]
@@ -28,6 +30,13 @@ build/
 *.sqlite
 *.sqlite3
 backend/backups/
+backend/data/backups/
+backend/data/interfaces.json
+backend/data/interfaces.json.*
+backend/data/interfaces.tmp
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-*
 *.log
 
 # Editor and OS files

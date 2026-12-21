@@ -87,8 +87,11 @@ def test_advisory(client):
     assert a["device_id"]=="pc-01" and a["risk_score"] is None and a["severity"]=="unclassified"
     assert a["evidence_id"] and a["rule_id"]==lm.RULE
     case=c.post(BASE+"incidents",json=dict(title="Review",description="Check coverage",source="real_local",alert_ids=[a["id"]])).json()
-    assert c.post(BASE+"responses",json=dict(source="simulation",device_id="pc-01",incident_id=case["id"],
-        alert_id=a["id"],confirmed=True,reason="test",action="isolate",version=0)).status_code==422
+    for action in ("acknowledge","isolate","restrict","review","restore"):
+        for source in ("real_local","simulation"):
+            assert c.post(BASE+"responses",json=dict(source=source,device_id="pc-01",incident_id=case["id"],
+                alert_id=a["id"],confirmed=True,reason="test",action=action,version=0)).status_code==422
+    assert c.get(BASE+"responses").json()["total"]==0
     assert c.get(BASE+"analytics/summary?source=real_local").json()["rules"]=={lm.RULE:1}
     csv=c.get(BASE+"reports/events/export?source=real_local").text
     assert "pc-01" in csv and "Domain" not in csv

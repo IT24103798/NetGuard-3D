@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { getNetworkStats } from "../services/api";
 import campus from "../lab/campus.json";
-import Cybersecurity from "./Cybersecurity";
+
 import {pages,socHref,socRoute} from "./socRoutes";
 import "./DashboardShell.css";
+
+const Cybersecurity = lazy(()=>import("./Cybersecurity"));
 
 const sections = [
   ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
@@ -143,8 +145,10 @@ export default function DashboardShell({ mode, navigate, children, url }) {
         </nav>
       </aside>
       <div className="ng-content">
+        <Suspense fallback={<p role="status" className="ng-overview">Loading workspace...</p>}>
         {current === "overview" ? <Overview /> : current === "security" ?
           <Cybersecurity route={route} navigate={navigate}/> : children}
+        </Suspense>
       </div>
     </div>
   );
