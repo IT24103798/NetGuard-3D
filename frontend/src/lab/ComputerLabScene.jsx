@@ -41,7 +41,7 @@ function furniture(nodes) {
 const reachable =
   device.networkReachable ?? available;
 
-const light = !available
+const light = device.responseBlock ? "#bf86ff" : !available
 
   ? "#ff647c"
 
@@ -52,7 +52,7 @@ const light = !available
     : "#2cffb7";
 
 
-const screenColor = !available
+const screenColor = device.responseBlock ? "#542587" : !available
 
   ? "#381925"
 

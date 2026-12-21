@@ -1,4 +1,17 @@
-# Security API contract · Phases 22–28
+# Security API contract · Phases 22–29
+
+## Phase 29 virtual response
+
+All paths below use /api/security and the existing local dashboard Origin checks. Only simulation records are eligible.
+
+| Method and path | Request and result |
+|---|---|
+| GET /responses | Newest first. Optional device_id, incident_id, action, limit (1-100, default 25), offset. overview=true adds global states, eligible inventory and linked active choices for the selected device |
+| GET /responses/{response_id} | One completed decision with IDs, actual target device_id, UTC timestamp, actor, reason, previous and resulting states, reviewed flag, version, outcome and audit_id |
+| GET /devices/{device_id}/response-status | Latest decision or normal state with version zero for an eligible device |
+| POST /responses | Required source simulation, incident_id, alert_id, device_id, action, reason (1-2000 trimmed characters), confirmed boolean true and current integer version. Returns 201 with the committed decision |
+
+Actions are acknowledge, isolate, restrict, review and restore. Acknowledgement preserves connectivity. Starting containment requires normal state. Review requires an unreviewed block. Restoration requires a reviewed block. Both recovery actions use the original case and alert. Unknown lookups return 404, stale or conflicting decisions 409, and invalid targets or input 422. The service stores completed actions only.
 
 ## Phase 28 investigations
 
@@ -20,7 +33,7 @@ Status progresses from open to investigating to resolved to closed. Both final s
 
 The overlay reuses GET /summary?source=simulation&period=all&priority_limit=100. The client checks priority_total against unique returned rows and reconciles active_alerts before displaying zero counts. The selected device uses GET /alerts with source=simulation, device_id, limit=3 and sort=newest. Expanding an alert loads the existing validated synthetic evidence route. The SOC detail link searches by alert ID. No endpoint, write permission or response schema changed.
 
-Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes cover synthetic generation, pending detection, synthetic scoring and explicit investigation decisions.
+Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes cover synthetic generation, pending detection, synthetic scoring and explicit investigation and simulation response decisions.
 
 | GET path | Meaning |
 |---|---|

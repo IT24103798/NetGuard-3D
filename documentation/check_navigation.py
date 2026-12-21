@@ -34,7 +34,7 @@ with sync_playwright() as playwright:
     requests = []
     allowed = {BASE, *("http://127.0.0.1:8000/api/" + path for path in
                        ("devices", "network/stats", "network/topology", "network/history",
-                        "virtual/configurations", "interfaces"))}
+                        "virtual/configurations", "security/responses?overview=true&limit=1", "interfaces"))}
     page.route("**/*", lambda route: route.continue_() if (
                route.request.url.startswith(BASE) or
                (route.request.method == "GET" and route.request.url in allowed))

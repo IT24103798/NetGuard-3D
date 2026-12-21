@@ -1,3 +1,4 @@
+import {useResponseState} from "./lab/useResponseState";
 import NetworkAnalytics from "./analytics/NetworkAnalytics";
 import ResourceMonitor from "./resources/ResourceMonitor";
 import { useAnalyticsHistory } from "./analytics/useAnalyticsHistory";
@@ -407,18 +408,18 @@ function App() {
 
   const resourceLab = mode === "resources" && url.searchParams.get("tab") === "lab";
   const virtual = mode === "lab" || mode === "computers" || mode === "analytics" || resourceLab;
-  const settings = useConfigurations(virtual);
+  const settings = useResponseState(virtual,useConfigurations(virtual));
 
   useEffect(() => {
     if (!virtual || !simulation.running) return;
     let previous = performance.now();
     const interval = setInterval(() => {
       const now = performance.now();
-      reduceSimulation({type:"tick", loading:settings.loading, records:settings.records, delta:(now-previous)/1000, timestamp:Date.now()});
+      reduceSimulation({type:"tick", loading:settings.loading || settings.responsePending, records:settings.records, delta:(now-previous)/1000, timestamp:Date.now()});
       previous = now;
     }, 250);
     return () => clearInterval(interval);
-  }, [virtual, simulation.running, simulation.epoch, settings.records, settings.loading, reduceSimulation]);
+  }, [virtual, simulation.running, simulation.epoch, settings.records, settings.loading, settings.responsePending, reduceSimulation]);
 
   useEffect(() => {
     const sync = () => setUrl(new URL(window.location.href));
@@ -444,6 +445,10 @@ return (
       <MonitoringDashboard />
     )}
 
+    {virtual && settings.responsePending && <div className="twin-bar" role="status">
+      {settings.responseError?"Response state unavailable. Virtual traffic suspended.":"Checking virtual response state..."}
+      {settings.responseError && <button onClick={settings.retryResponse}>Retry responses</button>}
+    </div>}
     {virtual && settings.error && <div className="twin-bar" role="status">
       Simulation settings are read-only. Using {Object.keys(settings.records).length ? "cached settings" : "topology defaults"}.
       <button disabled={settings.loading} onClick={settings.retry}>Retry connection</button>

@@ -441,6 +441,8 @@ const shortName = device.name
 <strong>
   {selected ? device.name : shortName}
 </strong>
+{device.responseBlock && <strong style={{color:"#dfabff"}}>Blocked: {device.responseBlock}</strong>}
+{device.blockedPCs>0 && <strong>{device.blockedPCs} blocked</strong>}
 <SecurityBadge state={security}/>
 
 

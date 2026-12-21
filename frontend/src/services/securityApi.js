@@ -1,3 +1,14 @@
+export async function confirmResponse(body) {
+  const response=await fetch(base+"/responses",{method:"POST",signal:AbortSignal.timeout(12000),
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,confirmed:true,source:"simulation"})});
+  const data=await response.json();
+  if (!response.ok) throw Error(typeof data.detail==="string"?data.detail:"Check the response inputs.");
+  const channel=new BroadcastChannel("netguard-virtual-response");
+  channel.postMessage("changed");
+  channel.close();
+  return data;
+}
+
 export async function writeIncident(id,action,body) {
   if (action && (!id || /^\.+$/.test(id))) throw Error("Enter an incident ID");
   const path=action?"/"+encodeURIComponent(id)+"/"+action:"";

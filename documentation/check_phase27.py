@@ -48,6 +48,9 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
         headers.update({"Access-Control-Allow-Methods":"GET, POST, PATCH","Access-Control-Allow-Headers":"content-type"})
         if r.method=="OPTIONS":
             return route.fulfill(status=204,headers=headers)
+        if url.path==base+"responses" and "limit=10" in url.query and not getattr(local,"response_failed",False):
+            local.response_failed=True
+            return route.fulfill(status=503,headers=headers,body="{}")
         if url.path==base+"incidents" and r.method=="GET" and not getattr(local,"failed",False):
             local.failed=True
             return route.fulfill(status=503,headers=headers,body="{}")
@@ -140,7 +143,29 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
     page.locator(".threat-details summary").first.click()
     page.locator(".threat-details a").filter(has_text="Open incident").click()
     expect(page.locator(".case-box ol")).to_contain_text("Review both findings")
+    page.locator(".case-finding").filter(has_text=pc).locator("summary").first.click()
+    page.locator(".case-finding").filter(has_text=pc).get_by_text("Manage virtual response").first.click()
+    page.get_by_text("Retry",exact=True).click()
+    page.get_by_label("Response reason").fill("Cancel check")
+    page.get_by_role("button",name="Isolate virtual device",exact=True).click()
+    page.get_by_role("button",name="Cancel",exact=True).click()
+    assert client.get(base+"responses").json()["total"]==0
+    def respond(action):
+        page.get_by_label("Response reason").fill("Lab review")
+        page.get_by_role("button",name=action,exact=True).click()
+        page.get_by_role("button",name="Confirm response").click()
+        expect(page.locator(".response-controls [role=status]")).to_contain_text(action)
+    respond("Acknowledge alert")
+    respond("Isolate virtual device")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    page.locator(".response-controls a").filter(has_text="View in 3D").click()
+    expect(page.locator(".threat-details")).to_contain_text("Virtual response: isolated")
+    page.get_by_text("Response history",exact=True).click()
+    respond("Record recovery review")
+    respond("Restore virtual connectivity")
+    page.locator(".response-controls a").filter(has_text="View in 3D").click()
+    expect(page.locator(".threat-details")).to_contain_text("Virtual response: normal")
     assert not errors,errors
-    print("SOC, recovery, badges, filters, camera, evidence, PC draw, mobile and scene removal passed")
+    print("SOC, response retry, cancel, acknowledgement, isolation, review, restoration, badges, filters, camera, evidence, PC draw, mobile and scene removal passed")
     browser.close()
     client.close()

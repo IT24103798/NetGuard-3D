@@ -1,0 +1,7 @@
+.soc .response-controls {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin:0}
+.response-controls select {width:100%;min-width:0}
+.response-controls textarea,.response-controls dialog {color:#e8f6ff;background:#091a30;border:1px solid #356381;border-radius:10px;padding:14px;font:inherit}
+.response-controls textarea {min-height:80px;resize:vertical}
+.response-controls dialog {width:min(460px,90vw);margin:auto;overflow-wrap:anywhere}
+.response-controls dialog::backdrop {background:#020919bf}
+.response-controls dialog button:last-child {background:var(--cyan);color:#081628}

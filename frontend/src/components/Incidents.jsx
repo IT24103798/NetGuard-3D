@@ -64,6 +64,7 @@ function Finding({alert:a,event}) {
     <p>Alert {a.id} · {a.status} · {a.rule_id} · {a.rule_name} · Version {a.rule_version??"unavailable"}</p>
     {a.explanation??"Detection explanation unavailable"}
     {event && <p>Event {event.id} · {utc(event.timestamp)}<br/>{event.description}</p>}
+    {a.source==="simulation" && <a href={"?mode=security&tab=responses&device="+encodeURIComponent(a.device_id)+"&alert="+encodeURIComponent(a.id)}>Manage virtual response</a>}
     <RiskDetails item={a}/>
     {open && (a.source==="simulation" && a.evidence_id ? <Evidence id={a.event_id}/> :
       <small>Validated synthetic evidence unavailable</small>)}

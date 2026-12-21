@@ -12,7 +12,8 @@ with sync_playwright() as driver:
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.route("**/*", lambda route: route.continue_() if (route.request.url.startswith(URL)
                or (route.request.method == "GET" and
-                   route.request.url == "http://127.0.0.1:8000/api/virtual/configurations"))
+                   route.request.url in {"http://127.0.0.1:8000/api/virtual/configurations",
+                   "http://127.0.0.1:8000/api/security/responses?overview=true&limit=1"}))
                else (outside.append(route.request.url), route.abort()))
     # Count actual instanced marker draws rather than browser animation callbacks.
     page.add_init_script("""window.samples = [];

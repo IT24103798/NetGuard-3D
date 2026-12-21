@@ -139,9 +139,9 @@ export default function DashboardShell({ mode, navigate, children, url }) {
               aria-current={route?.page===id ? "page" : undefined}>{name}</a>)}
             <a href="?mode=lab&security=1" aria-current={threats?"page":undefined}>3D Threat Visualization</a>
             <details open><summary>Upcoming · Unavailable</summary>
-              {["Response Management",
+              {[
                 "Security Analytics and Reports"].map((name,index) =>
-                <span aria-disabled="true" key={name}>{name}<small>Phase {29+index} · Unavailable</small></span>)}
+                <span aria-disabled="true" key={name}>{name}<small>Phase {30+index} · Unavailable</small></span>)}
             </details>
           </div>}
         </nav>

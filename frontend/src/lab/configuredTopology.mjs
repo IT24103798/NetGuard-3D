@@ -19,6 +19,7 @@ function mismatch(node, original) {
 }
 
 function reason(node) {
+  if (node.responseBlock) return "Virtual traffic " + node.responseBlock;
   if (node.enabled === false) return "Administratively disabled";
   if (node.simulatedFailure) return "Simulated device failure";
   if (node.mismatch) return "Virtual configuration mismatch: " + node.mismatch;
@@ -30,7 +31,10 @@ export function configuredGraph(topology, failures = [], records = {}) {
   const failed = new Set(failures);
   const nodes = displayDevices(topology.nodes, records).map((node, i) => {
     if (node.group_id === groupId && failed.has(groupId)) failed.add(node.id);
-    return {...node, mismatch: mismatch(node, topology.nodes[i])};
+    const response=records.responseStates?.[node.id];
+    const responseBlock=records.responseStates===null?"pending":
+      response && response.resulting!=="normal"?response.resulting:null;
+    return {...node,response,responseBlock, mismatch: mismatch(node, topology.nodes[i])};
   });
   const graph = buildSimulationTopology(nodes, topology.links, [...failed]);
   for (const node of graph.nodes) node.reason = reason(node);
@@ -77,7 +81,8 @@ export function campusGraph(topology = campus.topology, failures = [], records =
   const reachable = children.filter(n => n.networkReachable).length;
   const partial = reachable > 0 && reachable < pcs.length;
   const summary = {
-    ...group, availablePCs: available, reachablePCs: reachable, partial,
+    ...group, responseBlock:children.every(n=>n.responseBlock)?"blocked":null,
+    blockedPCs:children.filter(n=>n.responseBlock).length, availablePCs: available, reachablePCs: reachable, partial,
     deviceAvailable: available > 0, networkReachable: reachable > 0,
     simulatedFailure: failures.includes(groupId),
     status: available ? "online" : "unreachable",

@@ -70,3 +70,50 @@ def test_invalid_and_links(cases,monkeypatch):
     assert c.post(path+"/alerts",json={"alert_ids":[b]}).status_code==200
     assert len(c.get(path).json()["alerts"])==2
     assert c.get(URL+"/missing").status_code==404
+
+
+@pytest.mark.parametrize("action",["isolate","restrict"])
+def test_virtual_recovery(cases,action):
+    c,p=cases
+    case=c.post(URL,json=p).json()
+    path=URL+"/"+case["id"]
+    detail=c.get(path).json()
+    alert=next(a for a in detail["alerts"] if a["device_id"]!=case["device_id"])
+    device=alert["device_id"]
+    endpoint=BASE+"responses"
+    payload=dict(source="simulation",confirmed=True,reason="Review lab exercise",device_id=device,
+                 alert_id=alert["id"],incident_id=case["id"],version=0,action=action)
+    def post(**changes):
+        return c.post(endpoint,json=payload|changes)
+    for changes in [dict(source="real_local"),dict(device_id="pc-01"),dict(device_id="missing"),
+                    dict(confirmed=False),dict(confirmed=1),dict(reason=" "),dict(incident_id="bad"),
+                    dict(alert_id="bad"),dict(action="invalid")]:
+        assert post(**changes).status_code==422
+    assert c.post(endpoint,json=payload,headers={"Origin":"https://example.org"}).status_code==403
+    assert post(action="restore").status_code==409
+    for step in ["acknowledge",action,"review","restore"]:
+        result=post(action=step)
+        assert result.status_code==201,result.text
+        row=result.json()
+        assert row["device_id"]==device and row["outcome"]=="completed"
+        assert c.get(endpoint+"/"+row["id"]).json()==row
+        assert post(action=step).status_code==409
+        payload["version"]=row["version"]
+        assert post(action=step).status_code==409
+        if step==action:
+            assert post(action="restore").status_code==409
+            assert models.initialize() is None
+            assert c.get(BASE+"devices/"+device+"/response-status").json()==row
+            assert c.get(endpoint+"?overview=true").json()["states"][device]==row
+        if step=="review":
+            assert row["reviewed"] and row["resulting"]!="normal"
+    assert row["resulting"]=="normal"
+    assert c.get(endpoint+"?limit=1&offset=1").json()["items"][0]["action"]=="review"
+    assert c.get(endpoint,params=dict(incident_id=case["id"],action=action)).json()["total"]==1
+    after=c.get(path).json()
+    assert after["status"]=="open"
+    updated=next(a for a in after["alerts"] if a["id"]==alert["id"])
+    assert updated==alert|{"status":"acknowledged"}
+    with closing(database.get_connection()) as db:
+        assert db.execute("SELECT COUNT(*) FROM security_audit_logs WHERE action_id IS NOT NULL").fetchone()[0]==4
+        models.verify(db)

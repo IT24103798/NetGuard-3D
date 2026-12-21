@@ -119,6 +119,20 @@ def definitions():
     yield "idx_case_history", "CREATE INDEX idx_case_history ON security_case_history(incident_id,seq)"
 
 
+    yield "security_response_history", """CREATE TABLE security_response_history (
+        seq INTEGER PRIMARY KEY,
+        action_id TEXT NOT NULL UNIQUE REFERENCES security_response_actions(id),
+        alert_id TEXT NOT NULL REFERENCES security_alerts(id),
+        target TEXT NOT NULL,
+        reason TEXT NOT NULL CHECK(length(trim(reason)) BETWEEN 1 AND 2000),
+        actor TEXT NOT NULL,
+        previous TEXT NOT NULL,
+        resulting TEXT NOT NULL,
+        reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1)),
+        audit_id TEXT NOT NULL UNIQUE REFERENCES security_audit_logs(id))"""
+    yield "idx_response_target", "CREATE INDEX idx_response_target ON security_response_history(target,seq)"
+
+
 def verify(conn):
     if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or conn.execute(
             "PRAGMA foreign_key_check").fetchone():

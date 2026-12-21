@@ -43,6 +43,11 @@ function Details({device:d,state,revision}) {
     </div>
     <div><SecurityBadge state={state}/>
       <div>Risk {state?.score==null?"unscored":state.score+"/100"} · {state?.count??"Unknown"} active alerts</div>
+      <div>Virtual response: {d.responseBlock??"normal"}</div>
+      {d.response && <>
+        <a href={"?mode=security&tab=responses&device="+encodeURIComponent(d.id)}>Response history</a>
+        <a href={"?mode=security&tab=incidents&case="+encodeURIComponent(d.response.incident_id)}>Related case</a>
+      </>}
       <small>Simulation only · Security unverified</small>
     </div>
     <div><strong>Recent alerts</strong>

@@ -65,7 +65,8 @@ export function effectiveLinks(nodes, links) {
       source?.deviceAvailable &&
 
       target?.deviceAvailable &&
-      !source.mismatch && !target.mismatch
+      (!source.responseBlock || source.responseBlock==="restricted") &&
+      (!target.responseBlock || target.responseBlock==="restricted") && !source.mismatch && !target.mismatch
 
     );
 
@@ -93,7 +94,7 @@ export function buildGraph(nodes, links) {
 
   nodes.forEach(node => {
 
-    if (node.deviceAvailable) {
+    if (node.deviceAvailable && !node.responseBlock) {
 
       graph.set(node.id, []);
 
