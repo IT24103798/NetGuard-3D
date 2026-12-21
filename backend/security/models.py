@@ -88,6 +88,21 @@ def definitions():
         alert_id TEXT UNIQUE REFERENCES security_alerts(id),
         CHECK((outcome='matched') = (alert_id IS NOT NULL)))"""
     yield "idx_evidence_event", "CREATE INDEX idx_evidence_event ON security_evidence (event_id, source)"
+    yield "security_risk_scores", """CREATE TABLE security_risk_scores (
+        alert_id TEXT PRIMARY KEY NOT NULL REFERENCES security_alerts(id),
+        score INTEGER CHECK(typeof(score)='integer' OR score IS NULL),
+        severity TEXT NOT NULL CHECK(severity=CASE
+            WHEN score IS NULL THEN 'unclassified' WHEN score=0 THEN 'none'
+            WHEN score BETWEEN 1 AND 29 THEN 'low' WHEN score BETWEEN 30 AND 59 THEN 'medium'
+            WHEN score BETWEEN 60 AND 79 THEN 'high' WHEN score BETWEEN 80 AND 100 THEN 'critical'
+            ELSE '' END AND severity!=''),
+        factors TEXT CHECK(factors IS NULL OR json_valid(factors)),
+        explanation TEXT NOT NULL,
+        model_version TEXT NOT NULL,
+        evaluated_at TEXT NOT NULL CHECK(evaluated_at LIKE '%Z' AND julianday(evaluated_at) IS NOT NULL),
+        CHECK((score IS NULL)=(factors IS NULL)))"""
+    yield "idx_risk_score", "CREATE INDEX idx_risk_score ON security_risk_scores(score DESC)"
+    yield "idx_risk_history", "CREATE INDEX idx_risk_history ON security_events(device_id,source,category,timestamp)"
 
 
 def verify(conn):

@@ -53,7 +53,9 @@ def test_scenario(client, scenario):
     for params in (dict(device_id="dns-server"), dict(category="absent"), dict(source="real_local")):
         assert client.get(BASE + "/events", params=params).json()["total"] == 0
     matches = first["matched"] + second["matched"]
-    assert repository.summary().model_dump() == dict(events=6, active_alerts=matches, critical_alerts=0, open_incidents=0)
+    totals = repository.summary()
+    assert totals.events == 6 and totals.active_alerts == matches and totals.open_incidents == 0
+    assert sum((totals.low_alerts,totals.medium_alerts,totals.high_alerts,totals.critical_alerts)) == matches
     if scenario == "benign":
         assert matches == 0
     with closing(database.get_connection()) as db:

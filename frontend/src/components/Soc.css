@@ -1,0 +1,74 @@
+.ng-soc .ng-sidebar nav {padding:18px 12px;gap:2px}
+.ng-soc .ng-sidebar nav a {padding:9px 12px;font-size:14px;border-radius:7px;text-decoration:none}
+.soc-nav {margin-top:12px;padding-top:18px;border-top:1px solid var(--edge)}
+.soc-nav details {font-size:13px;margin:14px 12px;color:#9eb2ca}
+.soc-nav summary,.soc summary {cursor:pointer}
+.soc-nav span {display:block;margin-top:12px}
+.soc.ng-overview {margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;line-height:1.5}
+.soc h1,.soc strong,.soc b {color:#eef6ff}
+.soc .ng-caption {text-transform:uppercase}
+.soc h2 {font-size:17px;letter-spacing:-.25px}
+.soc small {display:block;font-size:12px;color:#a7bcd2}
+.soc a {color:var(--cyan);text-decoration:none;font-size:13px}
+.soc a:hover {text-decoration:underline}
+.soc-head,.soc-pages,.soc-entry,.soc-health,.soc-tools,.soc-keys,.soc-distribution {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.soc-head,.soc-entry {justify-content:space-between}
+.soc-tools>* {min-width:0;max-width:100%}
+.soc-tools input {flex:1 1 160px;background:#09172a;color:white;border:1px solid #30506b;border-radius:8px;padding:10px}
+.soc-tools button[aria-pressed=true],.soc .soc-refresh {background:var(--cyan);color:#071120;font-weight:600}
+.soc-health {font-size:13px;gap:8px 20px}
+.soc-health small {margin-left:auto}
+.soc-health span:before,.soc-keys span:before,.soc-distribution i {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#ffb374}
+.soc-health [data-ok=true]:before {background:#59dfba}
+.soc-keys span:first-child:before {background:var(--cyan)}
+.soc-metrics {margin:0;gap:16px}
+.soc-metrics>div {background:linear-gradient(115deg,#10253c,#0d1d32);padding:16px}
+.soc-metrics dd {margin:6px 0;line-height:1.2;font-variant-numeric:tabular-nums}
+.soc-pair {display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.soc-main {grid-template-columns:minmax(0,1.5fr) minmax(376px,1fr)}
+.soc-pair header,.soc-list header,.soc-list form {margin-bottom:14px}
+.soc-keys,.soc-plot,.soc-values {font-size:12px}
+.soc-plot {height:210px;position:relative;min-width:0;margin:8px 0}
+.soc-plot text {fill:#a7bcd2}
+.soc-zero,.soc-ring>div:last-child {position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.soc-zero {font-size:14px}
+.soc-distribution {gap:22px;min-height:240px;justify-content:center}
+.soc-ring {position:relative;width:146px;height:146px}
+.soc-ring:before {content:"";position:absolute;inset:5px;border:14px solid #20374e;border-radius:50%}
+.soc-ring b {font-size:28px}
+.soc-distribution dl {flex:1;min-width:140px;text-transform:capitalize}
+.soc-distribution dl div {border:0;padding:8px 0}
+.soc-distribution dd {color:white;font-weight:600}
+.soc-entry,.soc-rules article,.soc-record {border-top:1px solid var(--edge);padding:12px 0}
+.soc-entry>div:last-child {text-align:right}
+.soc-source {color:#73d6ff}
+.soc-source[data-source=simulation] {color:#c7b4ff}
+.soc-category {display:grid;grid-template-columns:1fr auto;margin:12px 0}
+.soc-category progress {grid-column:1/-1;width:100%;height:7px;accent-color:#56e4ff}
+.soc-record summary {display:grid;align-items:center;grid-template-columns:16px 1.3fr 1fr 1fr 165px;gap:10px}
+.soc-record summary:before {content:"▸";color:var(--cyan)}
+.soc-record[open] summary:before {content:"▾"}
+.soc-record summary:hover strong {color:var(--cyan)}
+.soc-record time {font-size:13px;text-align:right}
+.soc-record article {margin-top:12px;padding:16px;background:#08172a;border-radius:10px}
+.soc-record h3,.soc-rules small {margin:10px 0}
+.soc-record pre {white-space:pre-wrap;overflow-wrap:anywhere;color:#bceeff}
+.soc-pages {justify-content:flex-end;margin-top:10px}
+.soc-pages span {margin-right:auto}
+.soc-skeleton {display:grid;gap:14px}
+.soc-skeleton i {background:linear-gradient(100deg,#102238,#142c44,#102238);height:100px;border-radius:14px}
+.soc-error {padding:24px;background:#142238;border-radius:12px}
+.soc-error button {margin-left:16px}
+@media(max-width:880px) {
+  .soc-pair {grid-template-columns:minmax(0,1fr)}
+  .soc-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .soc-health small {width:100%}
+  .soc-record summary {grid-template-columns:16px minmax(0,1fr) minmax(0,1fr)}
+  .soc-record summary:before {grid-row:span 2}
+  .soc-record time {text-align:left}
+  .soc-tools>* {flex:1 1 130px}
+  .soc .sec-panel,.soc-metrics>div {padding:14px}
+  .soc-distribution {gap:10px;min-height:180px}
+  .soc-metrics dt {font-size:13px;align-items:start}
+  .soc-entry>div:last-child {text-align:left}
+}

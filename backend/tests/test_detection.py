@@ -55,7 +55,7 @@ def test_match_and_repeat(client, scenario, value, rule):
                                                      source="simulation", device_id=PC,limit=1)).json()
     alert, = response["items"]
     assert alert["rule_id"] == rule and alert["rule_version"] == 1 and alert["evidence_id"]
-    assert alert["risk_status"] == "unclassified" and "does not establish compromise" in alert["explanation"]
+    assert alert["risk_status"] == "scored" and "does not establish compromise" in alert["explanation"]
     assert alert["timestamp"].endswith("Z") and alert["id"] == outcome["alert_id"]
     assert client.get(BASE+"/alerts?source=real_local").json()["total"] == 0
     status = client.get(BASE+f"/devices/{PC}/status").json()

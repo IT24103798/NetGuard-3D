@@ -1,5 +1,7 @@
 import { ConfigurationAction } from "./DeviceEditor";
 import { configuredGraph } from "./configuredTopology.mjs";
+import {useOverlay} from "./useOverlay";
+import {SecurityOverlay,SecurityBadge} from "./SecurityOverlay";
 import { SceneFrame } from "./SceneTools";
 
 import { useEffect, useState, useMemo } from "react";
@@ -42,11 +44,12 @@ export default function ComputerLab({
   const [error, setError] = useState(null);
 
   const selectedId = params.get("device");
+  const overlay=useOverlay(params,navigate);
   
   const [expanded, setExpanded] = useState(true);
   function setSelectedId(id) {
     if (id) setExpanded(true);
-    navigate("?mode=computers" + (id ? "&device=" + encodeURIComponent(id) : ""), true);
+    navigate("?mode=computers" + overlay.suffix + (id ? "&device=" + encodeURIComponent(id) : ""), true);
   }
 
   const [search, setSearch] = useState("");
@@ -231,11 +234,11 @@ const simulationStats = useMemo(() =>
   const filteredDevices = displayed.filter(
     device =>
 
-      device.name.toLowerCase().includes(
+      (!overlay.enabled || overlay.markers.devices.has(device.id)) && (device.name.toLowerCase().includes(
         search.toLowerCase()
       ) ||
 
-      (device.ip || "").includes(search)
+      (device.ip || "").includes(search))
   );
 
 
@@ -260,7 +263,7 @@ const simulationStats = useMemo(() =>
 
         <button
           className="computer-back-button"
-          onClick={() => navigate("?mode=lab")}
+          onClick={() => navigate("?mode=lab"+overlay.suffix)}
         >
           ← Back to University
         </button>
@@ -270,8 +273,8 @@ const simulationStats = useMemo(() =>
 
       <div className="twin-bar">
         <div className="twin-crumbs">
-          <button onClick={() => navigate("?mode=lab")}>Campus</button> /
-          <button onClick={() => navigate("?mode=lab&zone=Computing")}>Computing Faculty</button> / Computing Lab
+          <button onClick={() => navigate("?mode=lab"+overlay.suffix)}>Campus</button> /
+          <button onClick={() => navigate("?mode=lab&zone=Computing"+overlay.suffix)}>Computing Faculty</button> / Computing Lab
         </div>
         <span className="computer-simulation">
 
@@ -355,6 +358,9 @@ label === "Reachable Computers"
 
           {/* Main lab workspace */}
 
+          <SecurityOverlay overlay={overlay} device={selectedDevice} onFocus={()=>{
+            overlay.refocus();
+          }}/>
           <div className="computer-layout">
 
 
@@ -402,6 +408,7 @@ label === "Reachable Computers"
                 >
 
                   <strong>{device.name}</strong>
+                  <SecurityBadge state={overlay.markers?.devices.get(device.id)}/>
 
                   <small>{device.ip}{device.reason !== "Online" && " / " + device.reason}</small>
 
@@ -513,7 +520,8 @@ label === "Reachable Computers"
 
       cameras={cameras}
 
-      reset={reset}
+      markers={overlay.markers}
+      reset={reset+":"+overlay.focus}
 
       simulation={simulation}
 

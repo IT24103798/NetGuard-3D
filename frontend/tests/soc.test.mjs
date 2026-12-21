@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {pages,socHref,socRoute,utc} from "../src/components/socRoutes.js";
+import {socRead} from "../src/services/securityApi.js";
+
+test("SOC links round trip each tab and preserve scope",()=>{
+  for (const page of Object.keys(pages)) {
+    const scope={source:"real_local",period:"30d"};
+    const url=new URL(socHref(page,scope),"http://localhost:5173");
+    assert.equal(url.searchParams.get("mode"),"security");
+    assert.deepEqual(socRoute(url),{page,...scope});
+  }
+  assert.deepEqual(socRoute(new URL("http://localhost/?tab=constructor&source=fake&period=week")),
+    {page:"overview",source:"",period:"24h"});
+  assert.equal(utc("2026-12-20T14:32:00+05:30"),"2026-12-20 09:02:00 UTC");
+});
+
+test("record queries preserve literal searches and zero offsets",async t=>{
+  t.mock.method(globalThis,"fetch",async url=>{
+    const params=new URL(url).searchParams;
+    assert.equal(params.get("search"),"a&b %");
+    assert.equal(params.get("offset"),"0");
+    assert.equal(params.has("source"),false);
+    return Response.json({items:[],total:0});
+  });
+  await socRead(JSON.stringify({path:"events",query:{search:"a&b %",offset:0,source:""}}));
+});
+
+test("incomplete measurements raise errors instead of returning zero",async t=>{
+  t.mock.method(globalThis,"fetch",async ()=>Response.json({summary:{},items:null}));
+  for (const path of ["overview","summary","events","alerts","rules"]) {
+    await assert.rejects(socRead(JSON.stringify({path,query:{}})));
+  }
+});

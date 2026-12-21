@@ -1,9 +1,10 @@
 """Security views and explicit simulation for the approved local dashboard."""
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 import integration
 from local_access import require_dashboard
-from . import detection_engine, event_service, repository, schemas as s, simulation
+from . import detection_engine, event_service, repository, schemas as s, simulation, risk_engine, overview
 
 
 def no_cache(response: Response):
@@ -46,10 +47,25 @@ def evaluate(request: detection_engine.EvaluationRequest) -> list[detection_engi
     return detection_engine.process(request.limit)
 
 
+@router.post("/risk/evaluate")
+def evaluate_risk(request: detection_engine.EvaluationRequest) -> risk_engine.Report:
+    """Assess up to 50 outstanding synthetic alerts with no saved assessment."""
+    return risk_engine.process(request.limit)
+
+
+@router.get("/overview")
+def dashboard(source: s.Source | None = None, period: s.Period = "24h") -> s.Overview:
+    """One UTC snapshot of events and outstanding alerts, recent records and current inventory."""
+    return overview.snapshot(source, period)
+
+
 @router.get("/summary")
-def summary(source: s.Source | None = None) -> s.Summary:
-    """Count events, unresolved alerts, critical unresolved alerts and unclosed incidents."""
-    return repository.summary(source)
+def summary(source: s.Source | None = None, period: s.Period = "all",
+            priority_offset: int = Query(0, ge=0, le=9223372036854775807),
+            priority_limit: int = Query(10, ge=1, le=100)) -> s.Summary:
+    """Outstanding counts by risk level and paginated priority devices, separated by source."""
+    return repository.summary(source,window=overview.window(period),priority_offset=priority_offset,
+                              priority_limit=priority_limit)
 
 
 class Filters:
@@ -58,11 +74,13 @@ class Filters:
         self.args = (source, limit, offset)
 
 
-@router.get("/events", response_model=s.Page[s.Event])
+@router.get("/events", response_model=s.RecordPage[s.EventView], response_model_exclude_unset=True)
 def events(filters: Filters = Depends(), device_id: s.Identifier | None = None,
-           category: str | None = Query(None, min_length=1, max_length=64)):
+           period: s.Period = "all", search: str | None = Query(None,max_length=128),
+           category: str | None = Query(None, min_length=1, max_length=64), options: bool = False):
     """List recorded event metadata newest first with optional exact filters."""
-    return repository.page("events", *filters.args, device_id=device_id, category=category)
+    return repository.page("events", *filters.args, device_id=device_id, category=category,
+                           window=overview.window(period),search=search,options=options)
 
 
 @router.get("/simulation/scenarios")
@@ -95,11 +113,15 @@ def rules(filters: Filters = Depends(), category: str | None = Query(None, min_l
     return repository.page("rules", *filters.args, category=category)
 
 
-@router.get("/alerts", response_model=s.Page[s.Alert])
+@router.get("/alerts", response_model=s.RecordPage[s.Alert], response_model_exclude_unset=True)
 def alerts(filters: Filters = Depends(), category: str | None = Query(None, min_length=1,max_length=64),
-           device_id: s.Identifier | None = None):
-    """List alerts with explanations. Use the simulation evidence route with event_id."""
-    return repository.page("alerts", *filters.args, category=category, device_id=device_id)
+           period: s.Period = "all", search: str | None = Query(None,max_length=128),
+           status: Literal["active","acknowledged","resolved","outstanding"] | None = None,
+           device_id: s.Identifier | None = None, severity: s.Severity | None = None,
+           sort: Literal["newest","risk_asc","risk_desc"] = "newest", options: bool = False):
+    """Historical assessments including resolved alerts. Missing scores sort last by risk."""
+    return repository.page("alerts", *filters.args, category=category, device_id=device_id,
+                           severity=severity, sort=sort,search=search,status=status,window=overview.window(period),options=options)
 
 
 @router.get("/incidents", response_model=s.Page[s.Incident])
@@ -110,7 +132,7 @@ def incidents(filters: Filters = Depends()):
 
 @router.get("/devices/{device_id}/status", responses={404: {"description": "Unknown device"}})
 def status(device_id: str) -> s.DeviceStatus:
-    """Report counts and telemetry freshness. No security assessment is performed."""
+    """Highest active score and separate telemetry freshness. Zero never verifies safety."""
     row = integration.telemetry(device_id)
     source = row.device.data_source
     return s.DeviceStatus(**repository.summary(source, device_id).model_dump(),

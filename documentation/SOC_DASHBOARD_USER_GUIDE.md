@@ -1,0 +1,12 @@
+# Using the NetGuard 3D SOC
+
+Open [SOC Overview](http://localhost:5173/?mode=security) through Cybersecurity Center. On narrow screens use Menu to access Security operations. The Upcoming list shows unavailable phases.
+
+1. Select All sources, Simulation or Real local. Overview opens on the last 24 hours. Choose 7 days, 30 days or All time as needed. Navigation retains the scope. Changing scope resets page-specific searches and pagination.
+2. Compare the timeline with the active severity and category totals. Expand View interval counts for UTC values. Active includes acknowledged alerts. Open incidents includes investigating records. Investigation is unavailable until Phase 28. Current inventory counts stable identities including groups.
+3. In [Security Alerts](http://localhost:5173/?mode=security&tab=alerts), type text and press Enter or Search. Clear the field and submit to reset. Filter by severity, status, device and category. Use Active + acknowledged to reproduce overview counts. Sort by risk or newest first. Expand a row to review the rule, detection explanation, linked event, evidence, score and current device availability.
+4. In [Security Events](http://localhost:5173/?mode=security&tab=events), search descriptions or IDs, filter and expand rows for outcomes and linked alerts. Structured evidence is available for validated synthetic records only. Missing evaluations do not mean benign activity.
+5. [Security Simulation](http://localhost:5173/?mode=security&tab=simulation) has independent history controls. Generation and pending evaluation require explicit clicks. Check the log before retrying a failed write. [Detection Rules](http://localhost:5173/?mode=security&tab=rules) shows the current rule catalog.
+6. In [Risk Assessment](http://localhost:5173/?mode=security&tab=risk), review the highest active score for each device and source. Filter assessments by device and expand a row for model version and contributions. Unclassified means insufficient scoring information. A zero score or empty list does not verify security. Choose All time for the existing pending simulation scoring action.
+
+Use Previous and Next for ten-row pages. Refresh reads current data. Auto defaults to off and runs every 60 seconds on visible read views. The simulation form uses manual refresh. A loading placeholder indicates a pending request. If a request fails, check the local API and choose Retry. An unavailable measurement must not be interpreted as zero.

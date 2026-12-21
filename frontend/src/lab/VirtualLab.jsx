@@ -1,6 +1,8 @@
 import FailureScenarioPanel from "./FailureScenarioPanel";
 import { ConfigurationAction } from "./DeviceEditor";
 import { campusGraph } from "./configuredTopology.mjs";
+import {useOverlay} from "./useOverlay";
+import {SecurityOverlay,SecurityBadge} from "./SecurityOverlay";
 import { SceneFrame } from "./SceneTools";
 import { zones } from "./zones";
 
@@ -54,6 +56,7 @@ const [selectedLinkId, setSelectedLinkId] =
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const selectedId = params.get("device");
+  const overlay=useOverlay(params,navigate);
   const activeZone = [...Object.keys(zones), "Core"].includes(params.get("zone")) ? params.get("zone") : "All";
   const logical = params.get("view") === "logical" || activeZone === "Core";
   function show(zone, topologyView, id, replace = false) {
@@ -61,7 +64,7 @@ const [selectedLinkId, setSelectedLinkId] =
     if (zone !== "All") next.set("zone", zone);
     if (topologyView) next.set("view", "logical");
     if (id) next.set("device", id);
-    navigate("?" + next, replace);
+    navigate("?" + next + overlay.suffix, replace);
   }
   function openZone(zone) {
     setDeviceSearch("");
@@ -87,7 +90,7 @@ function handleLinkSelect(linkId) {
 
 }
   function onOpenLab() {
-    navigate("?mode=computers");
+    navigate("?mode=computers"+overlay.suffix);
   }
 
   const [error, setError] = useState(null);
@@ -221,7 +224,7 @@ const filteredDevices = displayed.filter(device => {
     device.name.toLowerCase().includes(query) ||
     (device.ip || "").includes(query);
 
-  return matchesZone && matchesSearch;
+  return matchesZone && matchesSearch && (!overlay.enabled || overlay.markers.devices.has(device.id));
 
 });
 
@@ -277,6 +280,10 @@ const filteredDevices = displayed.filter(device => {
 
         <>
 
+          <SecurityOverlay overlay={overlay} device={selectedDevice} onFocus={()=>{
+            if (!logical) show(selectedDevice.zone,true,selectedId);
+            overlay.refocus();
+          }}/>
           <div className="lab-layout">
 
 
@@ -340,6 +347,7 @@ const filteredDevices = displayed.filter(device => {
                 >
 
                   <strong>{device.name}</strong>
+                  <SecurityBadge state={overlay.markers?.devices.get(device.id)}/>
 
                   <small>
                     {device.ip || "Virtual WAN"}{device.reason !== "Online" && " / " + device.reason}
@@ -385,7 +393,8 @@ const filteredDevices = displayed.filter(device => {
 
   cameras={cameras}
 
-  reset={reset}
+  markers={overlay.markers}
+      reset={reset+":"+overlay.focus}
 
   simulation={simulation}
 

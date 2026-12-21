@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getNetworkStats } from "../services/api";
 import campus from "../lab/campus.json";
 import Cybersecurity from "./Cybersecurity";
+import {pages,socHref,socRoute} from "./socRoutes";
 import "./DashboardShell.css";
 
 const sections = [
@@ -96,11 +97,14 @@ function Overview() {
   );
 }
 
-export default function DashboardShell({ mode, navigate, children }) {
+export default function DashboardShell({ mode, navigate, children, url }) {
   const [expanded, setExpanded] = useState(false);
   const active = mode === "computers" ? "lab" : mode;
   const [current, label] = sections.find(([key]) => key === active) ?? sections[0];
-  const title = mode === "computers" ? "Computing Computer Lab" : label;
+  const security = current === "security";
+  const threats = active==="lab" && url.searchParams.get("security")==="1";
+  const route = security ? socRoute(url) : null;
+  const title = security ? pages[route.page] : mode === "computers" ? "Computing Computer Lab" : label;
   useEffect(() => { document.title = title + " | NetGuard 3D"; }, [title]);
   function follow(event) {
     const anchor = event.target.closest("a");
@@ -113,7 +117,7 @@ export default function DashboardShell({ mode, navigate, children }) {
     navigate(anchor.href);
   }
   return (
-    <div onClick={follow} className="ng-shell" onKeyDown={e => { if (e.key === "Escape") setExpanded(false); }}>
+    <div onClick={follow} className={"ng-shell" + ((security || threats) ? " ng-soc" : "")} onKeyDown={e => { if (e.key === "Escape") setExpanded(false); }}>
       <aside className="ng-sidebar">
         <div className="ng-brand">
           <a href="./"><Icon path={sections.find(([id]) => id === "security")[2]} />NetGuard <b>3D</b></a>
@@ -125,15 +129,26 @@ export default function DashboardShell({ mode, navigate, children }) {
           <span className="ng-caption">Workspace</span>
           {sections.map(([key,label,path]) => (
             <a key={key} href={key === "overview" ? "./" : `?mode=${key}`}
-               aria-current={current === key ? "page" : undefined}>
+               aria-current={!security && !threats && current === key ? "page" : undefined}>
               <Icon path={path} /><span>{label}</span>
             </a>
           ))}
+          {(security || threats) && <div className="soc-nav">
+            <div className="ng-caption">Security operations</div>
+            {Object.entries(pages).map(([id,name]) => <a key={id} href={socHref(id,route??{source:"simulation",period:"all"})}
+              aria-current={route?.page===id ? "page" : undefined}>{name}</a>)}
+            <a href="?mode=lab&security=1" aria-current={threats?"page":undefined}>3D Threat Visualization</a>
+            <details open><summary>Upcoming · Unavailable</summary>
+              {["Incident Investigation","Response Management",
+                "Security Analytics and Reports"].map((name,index) =>
+                <span aria-disabled="true" key={name}>{name}<small>Phase {28+index} · Unavailable</small></span>)}
+            </details>
+          </div>}
         </nav>
       </aside>
       <div className="ng-content">
         {current === "overview" ? <Overview /> : current === "security" ?
-          <main className="ng-overview"><h1>Cybersecurity Center</h1><Cybersecurity /></main> : children}
+          <Cybersecurity route={route} navigate={navigate}/> : children}
       </div>
     </div>
   );

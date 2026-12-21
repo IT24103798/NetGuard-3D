@@ -1,93 +1,139 @@
+import {sceneHref} from "../services/deviceSecurity";
 import {useState} from "react";
-import {detectionView,evaluatePending,securityDevice} from "../services/securityApi";
+import {socRead,evaluatePending,securityDevice} from "../services/securityApi";
 import {Evidence} from "./SecuritySimulation";
 import {useRead} from "./useSecurityRead";
+import {RiskBadge,RiskDetails,RiskOverview} from "./Risk";
+import {LoadState,Pager,Source} from "./SocShared";
+import {utc} from "./socRoutes";
 
-const load = (key,signal) => detectionView(JSON.parse(key).filters,signal);
+function usePage(path,query,revision) {
+  return useRead(socRead,JSON.stringify({path,query}),revision);
+}
 
 function Device({id}) {
   const {data,error} = useRead(securityDevice,id);
   if (error) return <p role="alert">Device status unavailable</p>;
-  if (!data) return <p role="status">Loading device…</p>;
-  return <p>Device {id} · Availability {data.availability} · {data.active_alerts} active alerts · Security {data.assessment}</p>;
+  return data && <p>Current availability {data.availability} · Security {data.assessment}</p>;
 }
 
-function AlertRow({item}) {
-  const [open,setOpen] = useState(false);
-  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+function Record({item,alert,expanded}) {
+  const [open,setOpen] = useState(expanded);
+  return <details open={open} className="soc-record" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>
-      <strong>{item.rule_id} · {item.category ?? "Uncategorized"}</strong>
-      <span>{item.device_id}</span>
-      <span className="sim-source">{item.source === "simulation" ? "Simulation" : "Real local"} · {item.status}</span>
-      <time dateTime={item.timestamp}>{new Date(item.timestamp).toISOString().replace("T"," ").replace("Z"," UTC")}</time>
+      <div><strong>{item.category ?? "Uncategorized"}</strong><small>{item.device_id}</small></div>
+      <div><Source value={item.source}/><small>{item.rule_id ?? "No linked rule"}</small></div>
+      <div>{alert ? <RiskBadge item={item}/> : item.outcome ?? "Not evaluated"}
+        <small>{alert && item.status}</small></div>
+      <time dateTime={item.timestamp}>{utc(item.timestamp)}</time>
     </summary>
-    {open && <>
-      <p>{item.explanation ?? "No detection explanation recorded."}</p>
-      <p>Rule version {item.rule_version ?? "unavailable"} · Risk {item.risk_status}</p>
-      <small>Alert {item.id} · Event {item.event_id}</small>
+    {open && <article>
+      <small>{alert?"Alert":"Event"} {item.id}</small>
+      {alert ? <>
+        <h3>{item.rule_id} · {item.rule_name ?? "Rule unavailable"} · Version {item.rule_version ?? "unknown"}</h3>
+        {item.rule_description}
+        <p>{item.explanation ?? "Detection explanation unavailable"}</p>
+        <RiskDetails item={item}/>
+        <small>Event {item.event_id ?? "unavailable"} · Assessment {item.risk_status}</small>
+      </> : <>
+        <p>{item.description}</p>
+        <p>{item.detection_explanation ?? "Detection outcome unavailable"}</p>
+        {item.alert_id && <small>Alert {item.alert_id}</small>}
+      </>}
+      {sceneHref(item) && <a href={sceneHref(item)}>View device in 3D &rarr;</a>}
       <Device id={item.device_id}/>
-      {item.source === "simulation" && item.evidence_id && <Evidence id={item.event_id}/>}
-    </>}
+      <strong>Supporting evidence</strong>
+      {item.source==="simulation" && (!alert || item.evidence_id) ?
+        <Evidence id={alert?item.event_id:item.id}/> : <p>Evidence unavailable</p>}
+    </article>}
   </details>;
 }
 
-export default function Detection({refresh,onEvaluated}) {
-  const [filters,setFilters] = useState({source:"simulation",category:"",offset:0});
-  const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState("");
-  const {data,error} = useRead(load,JSON.stringify({refresh,filters}));
-  const {stats,rules,alerts} = data ?? {};
+export function Records({page,period,source,revision,reload,alertId,outstanding=false}) {
+  const alert = page==="alerts";
+  const [filters,setFilters]=useState({offset:0,search:alertId??"",...(outstanding?{status:"outstanding",sort:"risk_desc"}:{})});
+  const {data,error}=usePage(page,{source,period,limit:10,options:true,...filters},revision);
+  const change = update => setFilters({...filters,offset:0,...update});
+  function select(field,label,options,empty) {
+    return <select aria-label={label} value={filters[field]??""} onChange={e=>change({[field]:e.target.value})}>
+      {empty && <option value="">{empty}</option>}
+      {options.map(option=>Array.isArray(option) ? <option key={option[0]} value={option[0]}>{option[1]}</option> :
+        <option key={option} value={option}>{option}</option>)}
+    </select>;
+  }
+  const prefix=alert?"Alert ":"Event ";
+  return <section className="sec-panel soc-list">
+    <header><h2>{outstanding?"Active alert assessments":"Stored "+page}</h2>
+      {data && <small>{data.total} results</small>}</header>
+    <form className="soc-tools" onSubmit={e=>{
+      e.preventDefault();
+      change({search:e.currentTarget.elements.searchText.value.trim()});
+    }}>
+      <input defaultValue={alertId} name="searchText" aria-label={"Search "+page} type="search" placeholder="Search records…" maxLength={128}/>
+      <button>Search</button>
+      {alert && select("severity","Alert severity",["critical","high","medium","low","unclassified",["none","No scored risk"]],"All severities")}
+      {alert && !outstanding && select("status","Alert status",["active","acknowledged","resolved",["outstanding","Active + acknowledged"]],"All statuses")}
+      {select("device_id",prefix+"device",data?.devices??[],"All devices")}
+      {select("category",prefix+"category",data?.categories??[],"All categories")}
+      {alert && select("sort","Alert order",[["newest","Newest first"],["risk_desc","Highest risk first"],["risk_asc","Lowest risk first"]])}
+    </form>
+    {!data ? <LoadState error={error} retry={reload}/> : <>
+      {!data.items.length && <p>No {page} match these filters.</p>}
+      {data.items.map(item=><Record expanded={item.id===alertId} key={item.id} item={item} alert={alert}/>)}
+      <Pager {...data} setOffset={offset=>change({offset})}/>
+    </>}
+  </section>;
+}
+
+export function RiskPage(props) {
+  const [offset,setOffset]=useState(0);
+  const {data,error}=usePage("summary",{source:props.source,period:props.period,priority_limit:10,priority_offset:offset},props.revision);
+  if (!data) return <LoadState error={error} retry={props.reload}/>;
+  return <>
+    <RiskOverview summary={data} refresh={props.reload} allTime={props.period==="all"}/>
+    <Pager offset={offset} total={data.priority_total} setOffset={setOffset}/>
+    <Records {...props} outstanding page="alerts"/>
+  </>;
+}
+
+export function Rules({revision,reload}) {
+  const [offset,setOffset]=useState(0);
+  const {data,error}=usePage("rules",{limit:10,offset},revision);
+  if (!data) return <LoadState error={error} retry={reload}/>;
+  return <section className="sec-panel soc-rules">
+    <header><h2>Configured rules</h2><small>{data.total} rules · Read only</small></header>
+    {!data.total && <p>No rules configured.</p>}
+    {data.items.map(rule=><article key={rule.id}>
+      <header><strong>{rule.id} · {rule.name}</strong><Source value={rule.source}/><b>{rule.status}</b></header>
+      <small>{rule.category ?? "Uncategorized"} · Version {rule.version ?? "unavailable"}</small>
+      {rule.description ?? "Description unavailable"}
+    </article>)}
+    <Pager {...data} setOffset={setOffset}/>
+  </section>;
+}
+
+export function Pending({revision,reload}) {
+  const {data,error}=usePage("detection/health",{},revision);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
   async function process() {
     setBusy(true);
     try {
-      const rows = await evaluatePending();
-      setMessage(rows.length + " processed · " + rows.filter(row => row.outcome === "matched").length + " matched");
-      setFilters({source:"simulation",category:"",offset:0});
-      onEvaluated();
+      const rows=await evaluatePending();
+      setMessage(rows.length+" processed · "+rows.filter(r=>r.outcome==="matched").length+" matched");
+      reload();
     } catch {
-      setMessage("Could not confirm evaluation. Refresh to check pending events.");
+      setMessage("Unable to confirm evaluation. Refresh to check pending events.");
     } finally {
       setBusy(false);
     }
   }
-
-  return <section className="sec-panel sim-log sec-detection">
-    <header><h3>Rule-based detection</h3><span className="ng-caption">SIMULATION ONLY</span></header>
-    {error ? <p role="alert">{error} · Use Refresh to retry.</p> : !data ?
-      <p role="status">Loading detection results…</p> : <>
-      <div className="detection-stats">
-        <span><b>{stats.processed}</b> processed events</span>
-        <span><b>{stats.enabled_rules}</b> enabled rules</span>
-        <span><b>{stats.generated_alerts}</b> generated alerts</span>
-        <button disabled={!stats.pending || busy} onClick={process}>
-          {busy ? "Evaluating…" : "Evaluate pending (" + Math.min(25,stats.pending) + ")"}
-        </button>
-      </div>
-      {message && <p role="status">{message}</p>}
-      <details className="detection-rules"><summary><strong>Detection rules</strong></summary>
-        {rules.map(rule => <p key={rule.id}>
-          <strong>{rule.id} · {rule.name} · v{rule.version ?? "—"} · {rule.status}</strong>
-          <br/>{rule.description}
-        </p>)}
-      </details>
-      <header><h3>Security alerts · {alerts.total}</h3>
-        <select aria-label="Alert source" value={filters.source}
-          onChange={e => setFilters({...filters,source:e.target.value,offset:0})}>
-          <option value="">All sources</option><option value="simulation">Simulation</option>
-          <option value="real_local">Real local</option>
-        </select>
-        <select aria-label="Alert category" value={filters.category}
-          onChange={e => setFilters({...filters,category:e.target.value,offset:0})}>
-          <option value="">All categories</option>
-          {rules.filter(r => r.category).map(r => <option key={r.id}>{r.category}</option>)}
-        </select>
-      </header>
-      {alerts.items.length ? alerts.items.map(item => <AlertRow key={item.id} item={item}/>) :
-        <p>No alerts match these filters.</p>}
-      {(filters.offset > 0 || alerts.total > 10) && <footer>
-        <button disabled={!filters.offset} onClick={() => setFilters({...filters,offset:filters.offset-10})}>Previous alerts</button>
-        <button disabled={filters.offset+10 >= alerts.total} onClick={() => setFilters({...filters,offset:filters.offset+10})}>Next alerts</button>
-      </footer>}
-    </>}
+  if (!data) return <LoadState error={error} retry={reload}/>;
+  return <section className="sec-panel sec-detection">
+    <h3>Simulation detection · All time</h3>
+    <div className="detection-stats">{data.processed} processed events · {data.enabled_rules} enabled rules · {data.generated_alerts} generated alerts
+      <button disabled={busy || !data.pending} onClick={process}>Evaluate pending ({Math.min(data.pending,25)})</button>
+    </div>
+    {message && <p role="status">{message}</p>}
   </section>;
 }

@@ -29,7 +29,7 @@ with sync_playwright() as driver:
         menu = page.get_by_role("button", name="Menu", exact=True)
         if menu.is_visible():
             menu.click()
-        page.locator("#ng-nav").get_by_role("link", name=label).click()
+        page.locator("#ng-nav").get_by_role("link", name=label, exact=True).click()
         page.locator(selector).first.wait_for()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), label
 
@@ -88,15 +88,16 @@ with sync_playwright() as driver:
         visit("Cybersecurity Center", ".security-slot")
         security = page.locator(".security-slot")
         expect(security).to_contain_text("Detection enabled")
-        expect(security).to_contain_text("Validation only")
+        expect(security).to_contain_text("Database available")
         for source in ("real_local", "simulation", ""):
-            with page.expect_response(lambda r: "/api/security/summary" in r.url) as response:
+            with page.expect_response(lambda r: "/api/security/overview" in r.url) as response:
                 page.get_by_label("Security data source").select_option(source)
             payload = response.value.json()
-            values = [payload[key] for key in ("events","active_alerts","open_incidents","critical_alerts")]
+            stats = payload["summary"]
+            values = [stats["events"], stats["active_alerts"], payload["identities"], stats["open_incidents"]]
             expect(security.locator(".sec-totals dd")).to_have_text([str(n) for n in values])
-            if not payload["events"]:
-                expect(security).to_contain_text("No security events recorded.")
+            if not stats["events"]:
+                expect(security).to_contain_text("No events in this range.")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         visit("Overview", ".ng-hero")
         assert not errors, errors[:3]

@@ -1,9 +1,14 @@
-# Security API contract · Phases 22–24
+# Security API contract · Phases 22–27
 
-Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes are limited to synthetic generation and pending evaluation.
+## Phase 27 overlay
+
+The overlay reuses GET /summary?source=simulation&period=all&priority_limit=100. The client checks priority_total against unique returned rows and reconciles active_alerts before displaying zero counts. The selected device uses GET /alerts with source=simulation, device_id, limit=3 and sort=newest. Expanding an alert loads the existing validated synthetic evidence route. The SOC detail link searches by alert ID. No endpoint, write permission or response schema changed.
+
+Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes are limited to synthetic generation, pending detection and synthetic risk evaluation.
 
 | GET path | Meaning |
 |---|---|
+| /overview | SOC snapshot of summary, inventory, service health, activity, categories and recent records |
 | /health | Security table readability, integration inventory availability, event validator and detection state. A degraded component can return unavailable within HTTP 200 |
 | /summary | Counts for all events, active plus acknowledged alerts, open plus investigating incidents, and critical alerts in the active subset |
 | /events | Event metadata including stable device ID, category and description. Raw evidence is excluded |
@@ -15,6 +20,25 @@ Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagge
 | /simulation/scenarios | Catalog with ID, category, description, source, metric and integer bounds |
 | /simulation/devices | Eligible Phase 20 virtual device identities, excluding disabled entries, groups and the cloud |
 | /simulation/events/{event_id}/evidence | Validated Phase 23 synthetic evidence only. Missing, legacy or real records without matching simulation evidence return 404 |
+
+## Phase 26 dashboard reads
+
+GET /overview, /summary, /alerts and /events accept optional source (simulation or real_local, omit for both) and period (24h, 7d, 30d or all). Overview defaults to 24h. Other paths retain all time by default. Rolling bounds use UTC creation time through the current second. Counts use each record's own timestamp. Invalid values return 422.
+
+* GET /overview returns as_of, source, period, health, identities, summary, activity, categories, recent_alerts and recent_events. Identities counts current distinct device IDs and is null when unavailable. The snapshot includes at most five priority devices, five latest outstanding alerts and five latest events. Categories maps the linked event category to outstanding alert count. Activity contains start, events and alerts for each interval, including empty intervals. There are 24 hourly, 7 daily, 30 daily or 24 equal all-history intervals spanning at least one day. Outstanding means active or acknowledged at read time.
+* GET /summary accepts priority_limit (1–100, default 10) and priority_offset (default 0). Summary and device status include priority_total for device/source groups, active_alerts per priority device and no_risk_alerts for assessed zero scores.
+* GET /events and /alerts support limit (1–100, default 25), offset, device_id, category, search (literal substring up to 128 characters, SQLite lowercase comparison) and options=true for distinct categories and devices within source and period, up to 250 each. Search checks identifiers, category and detection explanation plus event description or linked rule name. Event rows add nullable outcome, detection_explanation, rule_id and alert_id. Alert rows add rule_name and rule_description.
+* GET /alerts supports status active, acknowledged, resolved or outstanding. Omit status to include all records. The severity filter and newest, risk_desc and risk_asc sorts remain available. Unclassified rows follow scored rows in risk order.
+
+## Phase 25 scoring
+
+New matches receive an assessment within the generation or detection transaction. POST /risk/evaluate accepts `{"limit":25}` or an empty object. The strict integer range is 1–50, default 25. The API returns evaluated, scored and unclassified counts for this request, all zero when no work remains. Invalid limits and unexpected fields return 422. Only outstanding synthetic alerts without a saved decision are eligible. A stored unclassified decision is final for this model. Concurrent and repeated calls cannot create duplicate assessments.
+
+GET /alerts supports severity=none, low, medium, high, critical or unclassified. Combine with source, device_id, category, limit, offset and sort=newest (default), risk_desc or risk_asc. Both risk orders put null scores last and break ties by newest alert then ID. Example request path `/api/security/alerts?source=simulation&severity=high&sort=risk_desc&limit=10`.
+
+Each alert includes risk_status (scored or unclassified), risk_score (0–100 or null), severity, risk_explanation, model_version, scored_at (UTC) and factors. The four factor keys are indicator, evidence, device and frequency. Each carries value, weight in percent and contribution in points. Factors are null for unavailable scores. Version and timestamp are null before evaluation. The API overrides legacy placeholder severity with the saved assessment or unclassified. Resolved alerts retain historical scores.
+
+GET /summary and GET /devices/{device_id}/status include the maximum active risk_score, severity, counts by band, unclassified_alerts, pending_scores and priority_devices. The latter lists up to ten device/source groups with active or acknowledged alerts, highest score first and unclassified-only groups last. Each carries device_id, source, risk_score, severity and unclassified_alerts. Overall counts include all eligible rows before the top-ten limit. No outstanding alerts means 0 and none. Only unclassified outstanding alerts means null and unclassified. A mixed set retains the highest scored value alongside its unclassified count. Real-local records are never scored by this engine. Device assessment remains unassessed regardless of score. See [model details](SECURITY_RISK_MODEL.md).
 
 ## Phase 24 evaluation
 
@@ -47,7 +71,7 @@ GET /health
 GET /summary
 
 ```json
-{"events":0,"active_alerts":0,"open_incidents":0,"critical_alerts":0}
+{"events":0,"active_alerts":0,"open_incidents":0,"critical_alerts":0,"high_alerts":0,"medium_alerts":0,"low_alerts":0,"unclassified_alerts":0,"pending_scores":0,"risk_score":0,"severity":"none","priority_devices":[]}
 ```
 
 GET /events, /alerts and /incidents
@@ -59,7 +83,7 @@ GET /events, /alerts and /incidents
 GET /devices/com-lab-pcs-40/status
 
 ```json
-{"events":0,"active_alerts":0,"open_incidents":0,"critical_alerts":0,"device_id":"com-lab-pcs-40","source":"simulation","availability":"unknown","network_freshness":"unavailable","resource_freshness":"unavailable","assessment":"unassessed"}
+{"events":0,"active_alerts":0,"open_incidents":0,"critical_alerts":0,"high_alerts":0,"medium_alerts":0,"low_alerts":0,"unclassified_alerts":0,"pending_scores":0,"risk_score":0,"severity":"none","priority_devices":[],"device_id":"com-lab-pcs-40","source":"simulation","availability":"unknown","network_freshness":"unavailable","resource_freshness":"unavailable","assessment":"unassessed"}
 ```
 
 Browser-only measurements remain unavailable in server responses. A current local probe can report online without a security assessment. Error codes include 403 for unsupported origin/client, 404 for an unknown device, 405 for unsupported methods, 422 for invalid filters or pagination and 503 for unavailable required storage or inventory. Clients should retain unavailable states instead of substituting zero counts.
