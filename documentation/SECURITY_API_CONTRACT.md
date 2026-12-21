@@ -1,10 +1,26 @@
-# Security API contract · Phases 22–27
+# Security API contract · Phases 22–28
+
+## Phase 28 investigations
+
+All paths below use /api/security and the existing loopback and dashboard Origin checks. JSON writes reject extra fields.
+
+| Method and path | Request and result |
+|---|---|
+| GET /incidents | source, creation period, status, severity, search, sort (newest, oldest or updated), limit 1-100, offset and optional stats=true for matching counts |
+| POST /incidents | title (1-200), description (1-4000), source and alert_ids (1-50 distinct IDs). Returns 201 with generated case ID |
+| GET /incidents/{incident_id} | Case, device_ids, alerts, events, permitted transitions and audit timeline |
+| POST /incidents/{incident_id}/alerts | alert_ids from same source, up to 50 total |
+| POST /incidents/{incident_id}/notes | note (1-4000 trimmed characters) |
+| PATCH /incidents/{incident_id}/status | status and mandatory note including reasons for reopening |
+| GET /incidents/{incident_id}/timeline | Chronological audit page with limit 1-100 and offset |
+
+Status progresses from open to investigating to resolved to closed. Both final states may return to investigating. Invalid transitions and duplicate links return 409, missing records 404 and invalid input 422. Alert reads expose incident_id across all affected devices. Case severity reflects linked scores at association time. Closing a case leaves original alerts unchanged.
 
 ## Phase 27 overlay
 
 The overlay reuses GET /summary?source=simulation&period=all&priority_limit=100. The client checks priority_total against unique returned rows and reconciles active_alerts before displaying zero counts. The selected device uses GET /alerts with source=simulation, device_id, limit=3 and sort=newest. Expanding an alert loads the existing validated synthetic evidence route. The SOC detail link searches by alert ID. No endpoint, write permission or response schema changed.
 
-Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes are limited to synthetic generation, pending detection and synthetic risk evaluation.
+Base URL `http://127.0.0.1:8000/api/security`. See the Security group in [Swagger](http://127.0.0.1:8000/docs). Use the dashboard on localhost or 127.0.0.1 port 5173. All routes require loopback and an approved Origin. Address-bar and same-origin Swagger requests may receive 403. Successful responses are JSON with no-store caching. Writes cover synthetic generation, pending detection, synthetic scoring and explicit investigation decisions.
 
 | GET path | Meaning |
 |---|---|

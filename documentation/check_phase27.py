@@ -38,14 +38,20 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
         if r.method=="GET" and (url.netloc=="localhost:5173" or
             (url.netloc=="127.0.0.1:8000" and url.path=="/api/virtual/configurations")):
             return route.continue_()
-        if r.method!="GET" or url.netloc!="127.0.0.1:8000" or not url.path.startswith(base):
+        if r.method not in ("GET","OPTIONS","POST","PATCH") or url.netloc!="127.0.0.1:8000" or not url.path.startswith(base):
             errors.append(r.url)
             return route.abort()
         calls.append(url.path)
         headers={"Access-Control-Allow-Origin":origin,"Content-Type":"application/json"}
         if url.path==base+"summary" and calls.count(url.path)==1:
             return route.fulfill(status=503,headers=headers,body="{}")
-        response=client.get(url.path+"?"+url.query)
+        headers.update({"Access-Control-Allow-Methods":"GET, POST, PATCH","Access-Control-Allow-Headers":"content-type"})
+        if r.method=="OPTIONS":
+            return route.fulfill(status=204,headers=headers)
+        if url.path==base+"incidents" and r.method=="GET" and not getattr(local,"failed",False):
+            local.failed=True
+            return route.fulfill(status=503,headers=headers,body="{}")
+        response=client.request(r.method,url.path+"?"+url.query,content=r.post_data,headers={"Content-Type":"application/json"})
         route.fulfill(status=response.status_code,headers=headers,body=response.content)
 
     page.route("**/*",local)
@@ -106,6 +112,34 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
     expect(page.locator("canvas")).to_have_count(0)
     page.locator(".soc-entry").filter(has_text=pc).get_by_role("link",name="View in 3D").click()
     expect(page.locator(".threat-details")).to_contain_text(pc)
+    page.set_viewport_size({"width":1440,"height":1000})
+    page.locator(".soc-nav").get_by_text("Security Alerts",exact=True).click()
+    expect(page.locator(".case-pick")).to_have_count(2)
+    for box in page.locator(".case-pick input").all():
+        box.check()
+    page.get_by_label("Incident title").fill("Campus review")
+    page.get_by_label("Incident description").fill("Compare both records")
+    page.get_by_text("Create incident",exact=True).click()
+    expect(page.locator(".case-finding")).to_have_count(2)
+    page.locator(".case-finding summary").first.click()
+    expect(page.locator(".case-finding pre")).to_be_visible()
+    page.get_by_label("Case action").select_option("investigating")
+    page.get_by_label("Decision note").fill("Review both findings")
+    page.get_by_text("Update status",exact=True).click()
+    expect(page.locator(".case-box ol")).to_contain_text("Review both findings")
+    page.locator(".soc-nav").get_by_text("Incident Investigation",exact=True).click()
+    page.get_by_text("Retry",exact=True).click()
+    page.get_by_label("Incident status").select_option("closed")
+    expect(page.locator(".soc-list")).to_contain_text("No incidents match")
+    page.get_by_label("Incident status").select_option("investigating")
+    page.get_by_text("Campus review",exact=True).click()
+    page.set_viewport_size({"width":390,"height":844})
+    expect(page.locator(".case-finding")).to_have_count(2)
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    page.locator(".case-box").get_by_text("View in 3D",exact=False).first.click()
+    page.locator(".threat-details summary").first.click()
+    page.locator(".threat-details a").filter(has_text="Open incident").click()
+    expect(page.locator(".case-box ol")).to_contain_text("Review both findings")
     assert not errors,errors
     print("SOC, recovery, badges, filters, camera, evidence, PC draw, mobile and scene removal passed")
     browser.close()

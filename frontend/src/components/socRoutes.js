@@ -4,7 +4,7 @@ export function utc(value) {
 
 export const pages = {
   overview:"SOC Overview", alerts:"Security Alerts", events:"Security Events",
-  simulation:"Security Simulation", rules:"Detection Rules", risk:"Risk Assessment"
+  simulation:"Security Simulation", rules:"Detection Rules", risk:"Risk Assessment", incidents:"Incident Investigation"
 };
 
 export const periods = {"24h":"Last 24 hours","7d":"Last 7 days","30d":"Last 30 days",all:"All time"};
@@ -16,7 +16,8 @@ export function socRoute(url) {
   const period = query.get("period");
   const page = Object.hasOwn(pages,tab) ? tab : "overview";
   const alert=query.get("alert");
-  return {page,...(page==="alerts" && alert && alert.length<=128 ? {alert}:{}),source:["simulation","real_local"].includes(source) ? source : "",
+  const id=query.get("case");
+  return {page,...(page==="incidents" && id && id.length<=128 ? {caseId:id}:{}),...(page==="alerts" && alert && alert.length<=128 ? {alert}:{}),source:["simulation","real_local"].includes(source) ? source : "",
     period:Object.hasOwn(periods,period) ? period : page==="overview" ? "24h" : "all"};
 }
 

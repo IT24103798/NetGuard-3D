@@ -1,3 +1,15 @@
+export async function writeIncident(id,action,body) {
+  if (action && (!id || /^\.+$/.test(id))) throw Error("Enter an incident ID");
+  const path=action?"/"+encodeURIComponent(id)+"/"+action:"";
+  const response=await fetch(base+"/incidents"+path,{
+    method:action==="status"?"PATCH":"POST",signal:AbortSignal.timeout(12000),
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
+  });
+  const data=await response.json();
+  if (!response.ok) throw Error(typeof data.detail==="string"?data.detail:"Check the required fields and refresh before retrying.");
+  return data;
+}
+
 const base = (import.meta.env?.VITE_API_BASE_URL?.trim() || "http://127.0.0.1:8000")
   .replace(/\/+$/, "") + "/api/security";
 

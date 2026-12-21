@@ -105,6 +105,20 @@ def definitions():
     yield "idx_risk_history", "CREATE INDEX idx_risk_history ON security_events(device_id,source,category,timestamp)"
 
 
+    yield "security_case_links", """CREATE TABLE security_case_links (
+        alert_id TEXT PRIMARY KEY NOT NULL REFERENCES security_alerts(id),
+        incident_id TEXT NOT NULL REFERENCES security_incidents(id))"""
+    yield "idx_case_links", "CREATE INDEX idx_case_links ON security_case_links(incident_id)"
+    yield "security_case_history", """CREATE TABLE security_case_history (
+        seq INTEGER PRIMARY KEY,
+        incident_id TEXT NOT NULL REFERENCES security_incidents(id),
+        audit_id TEXT NOT NULL UNIQUE REFERENCES security_audit_logs(id),
+        status TEXT NOT NULL CHECK(status IN ('open','investigating','resolved','closed')),
+        severity TEXT NOT NULL CHECK(severity IN ('unclassified','none','low','medium','high','critical')),
+        note TEXT NOT NULL CHECK(length(trim(note)) BETWEEN 1 AND 4000))"""
+    yield "idx_case_history", "CREATE INDEX idx_case_history ON security_case_history(incident_id,seq)"
+
+
 def verify(conn):
     if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or conn.execute(
             "PRAGMA foreign_key_check").fetchone():

@@ -10,7 +10,7 @@ const metrics = [
   ["events","Security events","M4 5h16M4 12h10M4 19h13","Stored records"],
   ["active_alerts","Active alerts","M12 3 2 21h20zM12 10v4m0 3v.2","Includes acknowledged"],
   ["identities","Monitored identities","M2 4h20v13H2zM8 21h8m-4-4v4","Current inventory"],
-  ["open_incidents","Open incidents","M3 5h7l2 3h9v11H3z","Unavailable until Phase 28"]
+  ["open_incidents","Open incidents","M3 5h7l2 3h9v11H3z","Open and investigating"]
 ];
 const palette = {critical:"#ff8798",high:"#ffb374",medium:"#ffe080",low:"#67dfff",unclassified:"#b4c5dc",none:"#8394ae"};
 const tip = {background:"#0b2036",border:"1px solid #37546d",borderRadius:10,color:"white"};

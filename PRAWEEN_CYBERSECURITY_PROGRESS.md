@@ -10,4 +10,5 @@
 | 25 · Risk scoring and severity | Completed 20 December 2026. 204 backend tests, 189 frontend tests and four Chrome scripts passed. | [Report](documentation/PHASE_25_RISK_SCORING.md) · [Model](documentation/SECURITY_RISK_MODEL.md) · [API](documentation/SECURITY_API_CONTRACT.md) |
 | 26 · SOC dashboard | Completed 20 December 2026. Six views, 210 backend tests, 192 frontend tests and four Chrome scripts passed. | [Report](documentation/PHASE_26_SOC_DASHBOARD.md) · [Guide](documentation/SOC_DASHBOARD_USER_GUIDE.md) · [API](documentation/SECURITY_API_CONTRACT.md) |
 | 27 · Interactive 3D threat visualization | Implemented 21 December 2026. Campus, logical topology and Computing Lab overlays. | [Report](documentation/PHASE_27_3D_THREAT_VISUALIZATION.md) · [Guide](documentation/3D_SECURITY_OVERLAY_GUIDE.md) |
-| 28–32 | Not started | Await phase specifications. |
+| 28 · Incident investigation | Completed 21 December 2026. 212 backend tests, 197 frontend tests and five browser scripts passed. | [Report](documentation/PHASE_28_INCIDENT_MANAGEMENT.md) and [Guide](documentation/INCIDENT_INVESTIGATION_USER_GUIDE.md) |
+| 29–32 | Not started | Await phase specifications. |

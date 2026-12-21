@@ -1,3 +1,4 @@
+import {CaseSelection} from "./Incidents";
 import {sceneHref} from "../services/deviceSecurity";
 import {useState} from "react";
 import {socRead,evaluatePending,securityDevice} from "../services/securityApi";
@@ -51,6 +52,7 @@ function Record({item,alert,expanded}) {
 
 export function Records({page,period,source,revision,reload,alertId,outstanding=false}) {
   const alert = page==="alerts";
+  const [picked,setPicked]=useState([]);
   const [filters,setFilters]=useState({offset:0,search:alertId??"",...(outstanding?{status:"outstanding",sort:"risk_desc"}:{})});
   const {data,error}=usePage(page,{source,period,limit:10,options:true,...filters},revision);
   const change = update => setFilters({...filters,offset:0,...update});
@@ -77,9 +79,17 @@ export function Records({page,period,source,revision,reload,alertId,outstanding=
       {select("category",prefix+"category",data?.categories??[],"All categories")}
       {alert && select("sort","Alert order",[["newest","Newest first"],["risk_desc","Highest risk first"],["risk_asc","Lowest risk first"]])}
     </form>
+    {alert && <CaseSelection picked={picked} setPicked={setPicked}/>}
     {!data ? <LoadState error={error} retry={reload}/> : <>
       {!data.items.length && <p>No {page} match these filters.</p>}
-      {data.items.map(item=><Record expanded={item.id===alertId} key={item.id} item={item} alert={alert}/>)}
+      {data.items.map(item=><div key={item.id}>
+        {alert && (item.incident_id ? <a href={"?mode=security&tab=incidents&case="+encodeURIComponent(item.incident_id)}>Open incident</a> :
+          <label className="case-pick"><input type="checkbox" checked={picked.some(a=>a.id===item.id)}
+            disabled={picked.length>0 && picked[0].source!==item.source}
+            onChange={e=>setPicked(e.target.checked?[...picked,item]:picked.filter(a=>a.id!==item.id))}/>
+            Select for incident</label>)}
+        <Record expanded={item.id===alertId} item={item} alert={alert}/>
+      </div>)}
       <Pager {...data} setOffset={offset=>change({offset})}/>
     </>}
   </section>;

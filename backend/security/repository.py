@@ -91,8 +91,15 @@ def summary(source=None, device_id=None, *, window=None, db=None, priority_offse
             " GROUP BY a.device_id,a.source ORDER BY risk_score DESC,a.device_id,a.source LIMIT ? OFFSET ?",
             (*params,priority_limit,priority_offset))
         devices = [s.PriorityDevice(**dict(row),severity=classify(row["risk_score"])) for row in priorities]
-        incidents = db.execute("SELECT COUNT(*) FROM security_incidents" + where +
-                               " AND status IN ('open','investigating')", params).fetchone()[0]
+        case_where = where
+        case_params = list(params)
+        if device_id:
+            case_where = where.replace("AND device_id=?", """AND (device_id=? OR id IN (
+                SELECT l.incident_id FROM security_case_links l JOIN security_alerts a ON a.id=l.alert_id
+                WHERE a.device_id=?))""")
+            case_params.insert(int(bool(source))+1, device_id)
+        incidents = db.execute("SELECT COUNT(*) FROM security_incidents" + case_where +
+                               " AND status IN ('open','investigating')", case_params).fetchone()[0]
         data = dict(totals)
         if not data["active_alerts"]:
             data["risk_score"] = 0
@@ -101,7 +108,7 @@ def summary(source=None, device_id=None, *, window=None, db=None, priority_offse
 
 
 def page(name, source, limit, offset, device_id=None, category=None, severity=None, sort="newest",
-         *, search=None, status=None, window=None, db=None, items_only=False, options=False):
+         *, search=None, status=None, window=None, db=None, items_only=False, options=False, case_id=None):
     model = PUBLIC[name]
     table = f"security_{name} AS rec"
     fields = "rec.*"
@@ -119,8 +126,9 @@ def page(name, source, limit, offset, device_id=None, category=None, severity=No
         table += " JOIN security_events e ON e.id=rec.event_id"
         table += " LEFT JOIN security_rules ru ON ru.id=rec.rule_id LEFT JOIN security_rule_definitions rd ON rd.rule_id=ru.id"
         table += " LEFT JOIN security_risk_scores r ON r.alert_id=rec.id AND rec.source='simulation'"
+        table += " LEFT JOIN security_case_links cl ON cl.alert_id=rec.id"
         fields = """rec.id,rec.timestamp,rec.source,rec.device_id,rec.rule_id,rec.event_id,
-            rec.incident_id,rec.status,e.category,d.rule_version,d.explanation,d.evidence_id,
+            COALESCE(rec.incident_id,cl.incident_id) AS incident_id,rec.status,e.category,d.rule_version,d.explanation,d.evidence_id,
             ru.name AS rule_name,rd.description AS rule_description,
             r.score AS risk_score,COALESCE(r.severity,'unclassified') AS severity,
             CASE WHEN r.score IS NULL THEN 'unclassified' ELSE 'scored' END AS risk_status,
@@ -139,6 +147,9 @@ def page(name, source, limit, offset, device_id=None, category=None, severity=No
         params.append(source)
     scope = " WHERE " + " AND ".join(conditions) if conditions else ""
     scope_params = tuple(params)
+    if case_id:
+        conditions.append("COALESCE(rec.incident_id,cl.incident_id)=?")
+        params.append(case_id)
     if status == "outstanding":
         conditions.append("rec.status IN ('active','acknowledged')")
     elif status:

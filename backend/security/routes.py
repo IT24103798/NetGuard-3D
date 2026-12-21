@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 import integration
 from local_access import require_dashboard
-from . import detection_engine, event_service, repository, schemas as s, simulation, risk_engine, overview
+from . import incident_service, detection_engine, event_service, repository, schemas as s, simulation, risk_engine, overview
 
 
 def no_cache(response: Response):
@@ -124,10 +124,7 @@ def alerts(filters: Filters = Depends(), category: str | None = Query(None, min_
                            severity=severity, sort=sort,search=search,status=status,window=overview.window(period),options=options)
 
 
-@router.get("/incidents", response_model=s.Page[s.Incident])
-def incidents(filters: Filters = Depends()):
-    """List recorded incidents including closed incidents."""
-    return repository.page("incidents", *filters.args)
+router.include_router(incident_service.router)
 
 
 @router.get("/devices/{device_id}/status", responses={404: {"description": "Unknown device"}})

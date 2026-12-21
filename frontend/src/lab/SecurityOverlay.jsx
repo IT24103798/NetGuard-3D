@@ -21,6 +21,7 @@ function Alert({item}) {
     <summary>{item.category} · {item.severity} · {utc(item.timestamp)}</summary>
     <p>{item.explanation ?? "Detection explanation unavailable"}</p>
     <a href={"?mode=security&tab=alerts&source=simulation&period=all&alert="+encodeURIComponent(item.id)}>Open SOC alert →</a>
+    {item.incident_id && <a href={"?mode=security&tab=incidents&case="+encodeURIComponent(item.incident_id)}>Open incident {item.incident_id}</a>}
     {open && (item.evidence_id ? <Evidence id={item.event_id}/> : <p>Evidence unavailable</p>)}
   </details>;
 }

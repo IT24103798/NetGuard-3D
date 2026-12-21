@@ -1,0 +1,12 @@
+.case-box {border:1px solid #29506a;padding:18px;border-radius:12px;background:#0b1c30;margin-bottom:12px}
+.case-box h3 {margin:16px 0 6px}
+.case-box li {padding:8px 12px;border-left:2px solid var(--cyan);white-space:pre-wrap}
+.case-box ol {list-style:none;padding:0}
+.case-box pre {white-space:pre-wrap;overflow-wrap:anywhere;color:#bce9fa}
+.case-action {display:grid;gap:10px;margin-top:14px}
+.case-action input,.case-action textarea {font:inherit;color:white;background:#071423;border:1px solid #33506a;padding:11px;border-radius:8px;min-width:0}
+.case-action textarea {min-height:78px;resize:vertical}
+.case-action button {justify-self:start}
+.case-pick {display:inline-flex;gap:8px;align-items:center;color:#9aeaff;padding:6px 0;cursor:pointer}
+.case-finding {padding:10px 0;border-top:1px solid var(--edge)}
+.case-finding summary {color:#d8efff}

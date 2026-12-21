@@ -1,7 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {pages,socHref,socRoute,utc} from "../src/components/socRoutes.js";
-import {socRead} from "../src/services/securityApi.js";
+import {socRead,writeIncident} from "../src/services/securityApi.js";
+
+test("incident links and explicit status changes",async t=>{
+  const route=socRoute(new URL("http://localhost/?mode=security&tab=incidents&case=abc"));
+  assert.equal(route.caseId,"abc");
+  const decision={status:"resolved",note:"Investigation complete"};
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    assert.ok(url.endsWith("/incidents/abc/status"));
+    assert.equal(options.method,"PATCH");
+    assert.deepEqual(JSON.parse(options.body),decision);
+    return Response.json({detail:"Invalid transition"},{status:409});
+  });
+  await assert.rejects(writeIncident(route.caseId,"status",decision),/Invalid transition/);
+});
 
 test("SOC links round trip each tab and preserve scope",()=>{
   for (const page of Object.keys(pages)) {
