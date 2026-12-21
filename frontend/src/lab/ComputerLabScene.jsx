@@ -1,4 +1,6 @@
-import { useMemo, useRef } from "react";
+import {levels} from "../services/deviceSecurity";
+import {SecurityBadge} from "./SecurityOverlay";
+import { useMemo, useRef, useLayoutEffect, memo } from "react";
 import SceneLabel from "../components/SceneLabel";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Matrix4, Vector3, Color } from "three";
@@ -480,7 +482,41 @@ function Cables({
 }
 
 
+// One instanced outline pass for the whole room, with floating counts only for findings.
+const RoomSecurity=memo(function RoomSecurity({nodes,markers,selectedId}) {
+  const ref=useRef();
+  const visible=useMemo(()=>nodes.filter(n=>markers.devices.has(n.id)),[nodes,markers]);
+  useLayoutEffect(()=>{
+    const mesh=ref.current;
+    const matrix=new Matrix4(),color=new Color();
+    mesh.count=visible.length;
+    visible.forEach((d,i)=>{
+      const [x,,z]=d.position;
+      matrix.makeRotationX(-Math.PI/2);
+      matrix.elements[0]=d.type==="Switch"?2.6:1.2;
+      matrix.setPosition(x,0.09,z);
+      mesh.setMatrixAt(i,matrix);
+      mesh.setColorAt(i,color.set(levels[markers.devices.get(d.id).level][0]));
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+    mesh.computeBoundingSphere();
+  },[visible,markers]);
+  return <>
+    <instancedMesh ref={ref} args={[null,null,nodes.length]} raycast={()=>null}>
+      <ringGeometry args={[0.88,1,32]}/>
+      <meshStandardMaterial emissive="#111823" toneMapped={false}/>
+    </instancedMesh>
+    {visible.filter(d=>d.id!==selectedId && markers.devices.get(d.id).count>0).map(d=>
+      <SceneLabel key={d.id} center position={[d.position[0],2.28,d.position[2]]}
+        zIndexRange={[7,1]} style={{pointerEvents:"none"}}>
+        <SecurityBadge state={markers.devices.get(d.id)}/>
+      </SceneLabel>)}
+  </>;
+});
+
 export default function ComputerLabScene({
+  markers,
   nodes,
   links,
   selectedId,
@@ -507,6 +543,7 @@ export default function ComputerLabScene({
         shadow-camera-bottom={-19} shadow-camera-top={19} shadow-bias={-0.0004} />
       <Blocks parts={room} />
       <Blocks parts={parts} onPick={onSelect} />
+      {markers && <RoomSecurity nodes={nodes} markers={markers} selectedId={selectedId}/>}
      <Cables
   key={simulation.epoch}
   nodes={nodes}
@@ -520,6 +557,7 @@ export default function ComputerLabScene({
           <small>{selected.ip} / VLAN {selected.vlan}</small>
           {selected.subnet_mask && <small>{selected.subnet_mask}</small>}
           <small>{selected.reason}</small>
+          <SecurityBadge state={markers?.devices.get(selected.id)}/>
         </div>
       </SceneLabel>}
       {selected && <mesh rotation={[-Math.PI/2,0,0]} position={[x,0.05,z]}>

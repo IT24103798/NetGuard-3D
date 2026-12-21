@@ -31,6 +31,13 @@ class Event(Record):
     description: str = Field(min_length=1, max_length=1000)
 
 
+class EventView(Event):
+    outcome: Literal["matched","benign","ambiguous","invalid","disabled"] | None = None
+    detection_explanation: str | None = None
+    rule_id: str | None = None
+    alert_id: str | None = None
+
+
 class EventInput(Event):
     evidence: dict[str, JsonValue] = Field(default_factory=dict)
 
@@ -50,18 +57,42 @@ class Rule(Record):
     description: str | None = None
 
 
+Severity = Literal["unclassified", "none", "low", "medium", "high", "critical"]
+Score = Annotated[int, Field(ge=0, le=100, strict=True)]
+
+
+class Factor(BaseModel):
+    value: Score
+    weight: Score
+    contribution: float = Field(ge=0, le=100, allow_inf_nan=False)
+
+
+class Breakdown(BaseModel):
+    indicator: Factor
+    evidence: Factor
+    device: Factor
+    frequency: Factor
+
+
 class Alert(Record):
+    rule_name: str | None = None
+    rule_description: str | None = None
     device_id: Identifier
     event_id: Identifier
     rule_id: Identifier | None
     incident_id: Identifier | None
-    severity: Literal["low", "medium", "high", "critical"]
+    severity: Severity
     status: Literal["active", "acknowledged", "resolved"]
     category: str | None = None
     explanation: str | None = None
     rule_version: int | None = None
     evidence_id: str | None = None
-    risk_status: Literal["unclassified"] = "unclassified"
+    risk_status: Literal["scored", "unclassified"]
+    risk_score: Score | None
+    factors: Breakdown | None
+    risk_explanation: str
+    model_version: str | None
+    scored_at: AwareDatetime | None
 
 
 class Incident(Record):
@@ -70,11 +101,30 @@ class Incident(Record):
     status: Literal["open", "investigating", "closed"]
 
 
+class PriorityDevice(BaseModel):
+    active_alerts: int
+    device_id: Identifier
+    source: Source
+    risk_score: Score | None
+    severity: Severity
+    unclassified_alerts: int
+
+
 class Summary(BaseModel):
+    no_risk_alerts: int
+    priority_total: int
     events: int
     active_alerts: int
     open_incidents: int
     critical_alerts: int
+    high_alerts: int
+    medium_alerts: int
+    low_alerts: int
+    unclassified_alerts: int
+    pending_scores: int
+    risk_score: Score | None
+    severity: Severity
+    priority_devices: list[PriorityDevice]
 
 
 class DeviceStatus(Summary):
@@ -93,6 +143,28 @@ class Health(BaseModel):
     detection_enabled: bool = False
 
 
+Period = Literal["24h","7d","30d","all"]
+
+
+class Activity(BaseModel):
+    start: AwareDatetime
+    events: int
+    alerts: int
+
+
+class Overview(BaseModel):
+    period: Period
+    source: Source | None
+    as_of: AwareDatetime
+    identities: int | None
+    health: Health
+    summary: Summary
+    activity: list[Activity]
+    categories: dict[str, int]
+    recent_events: list[EventView]
+    recent_alerts: list[Alert]
+
+
 T = TypeVar("T")
 
 
@@ -101,3 +173,8 @@ class Page(BaseModel, Generic[T]):
     total: int
     limit: int
     offset: int
+
+
+class RecordPage(Page[T]):
+    categories: list[str] | None = None
+    devices: list[str] | None = None

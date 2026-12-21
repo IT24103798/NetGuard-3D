@@ -18,6 +18,7 @@ function Scene({
   selectedId,
   onSelect,
   simulation,
+  markers,
   selectedLinkId,
   onLinkSelect
 }) {
@@ -267,6 +268,7 @@ function Scene({
         <LabDeviceModel
           key={device.id}
           device={device}
+          security={markers?.devices.get(device.id)}
           selected={selectedId === device.id}
           onSelect={onSelect}
         />
@@ -301,10 +303,12 @@ export default function LabScene({
   cameras,
   reset,
   simulation,
+  markers,
   selectedLinkId,
   onLinkSelect
 }) {
 
+  const point = logical && markers && nodes.find(d=>d.id===selectedId)?.position;
   const focus = logical
 
     ? logicalCenters[zone]
@@ -371,6 +375,7 @@ export default function LabScene({
       {logical ? (
 
        <Scene
+  markers={markers}
   nodes={nodes}
   links={links}
   selectedId={selectedId}
@@ -382,7 +387,7 @@ export default function LabScene({
 
       ) : (
 
-        <Campus
+        <Campus markers={markers}
 
           zone={zone}
 
@@ -399,18 +404,18 @@ export default function LabScene({
           logical ? "logical" : "campus"
         }
 
-        focus={zone}
+        focus={point?selectedId:zone}
 
         cameras={cameras}
 
         reset={reset}
 
         target={
-          center ??
+          (point || center) ??
           (logical ? [0, 0, 3] : [0, 1, 0])
         }
 
-        offset={offset}
+        offset={point?[3,6,10]:offset}
 
       />
 

@@ -41,10 +41,29 @@ export async function securityOverview(source, signal) {
       typeof health.detection_enabled !== "boolean") throw new Error("Unexpected health response");
   if (health.database === "unavailable") return {health, summary:null};
   const summary = await read("/summary" + (source ? "?source=" + encodeURIComponent(source) : ""), signal);
-  for (const field of ["events","active_alerts","open_incidents","critical_alerts"]) {
+  validateSummary(summary);
+  return {health, summary};
+}
+
+function validateSummary(summary) {
+  for (const field of ["events","active_alerts","open_incidents","critical_alerts","high_alerts",
+    "medium_alerts","low_alerts","unclassified_alerts","pending_scores"]) {
     if (!Number.isSafeInteger(summary[field]) || summary[field] < 0) throw new Error("Invalid totals");
   }
-  return {health, summary};
+  if (!Array.isArray(summary.priority_devices) || !validRisk(summary) ||
+      !summary.priority_devices.every(validRisk)) throw new Error("Invalid risk summary");
+}
+
+function validRisk(item) {
+  if (item?.severity === "unclassified") return item.risk_score === null;
+  return ["none","low","medium","high","critical"].includes(item?.severity) &&
+    Number.isInteger(item.risk_score) && item.risk_score >= 0 && item.risk_score <= 100;
+}
+
+export function scorePending() {
+  return read("/risk/evaluate",AbortSignal.timeout(15000),{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({limit:25})
+  });
 }
 
 export async function detectionView(filters,signal) {
@@ -55,6 +74,7 @@ export async function detectionView(filters,signal) {
     read("/rules?source=simulation&limit=100",signal),
     read("/alerts?" + query,signal)
   ]);
+  if (!alerts.items.every(validRisk)) throw new Error("Invalid alert risk");
   return {stats,rules:rules.items,alerts};
 }
 
@@ -66,4 +86,28 @@ export function evaluatePending() {
 
 export function securityDevice(id,signal) {
   return read("/devices/" + encodeURIComponent(id) + "/status",signal);
+}
+
+export async function socRead(key,signal) {
+  const {path,query} = JSON.parse(key);
+  const params = new URLSearchParams();
+  for (const [name,value] of Object.entries(query)) {
+    if (value !== "" && value != null) params.set(name,value);
+  }
+  const result = await read("/" + path + "?" + params,signal);
+  if (path==="overview") {
+    validateSummary(result.summary);
+    if (!result.health || !result.categories || !Array.isArray(result.activity) ||
+        result.activity.length<2 || !Number.isFinite(Date.parse(result.as_of)) ||
+        result.activity.some(row=>!Number.isFinite(Date.parse(row.start))) ||
+        !Array.isArray(result.recent_events) || !Array.isArray(result.recent_alerts)) {
+      throw new Error("Invalid overview");
+    }
+  } else if (path==="summary") validateSummary(result);
+  else if (["alerts","events","rules"].includes(path)) {
+    if (!Array.isArray(result.items) || !Number.isSafeInteger(result.total) ||
+        result.items.some(item=>!Number.isFinite(Date.parse(item.timestamp))) ||
+        (path==="alerts" && !result.items.every(validRisk))) throw new Error("Invalid record page");
+  }
+  return result;
 }

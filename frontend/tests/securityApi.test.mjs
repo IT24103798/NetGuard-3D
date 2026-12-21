@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { securityOverview, generateEvents, eventHistory, simulationOptions, syntheticEvidence, detectionView, evaluatePending } from "../src/services/securityApi.js";
 
 const health = {database:"available", integration:"available", event_service:"validation_only", detection_enabled:false};
-const empty = {events:0, active_alerts:0, critical_alerts:0, open_incidents:0};
+const empty = {events:0, active_alerts:0, critical_alerts:0, open_incidents:0,
+  high_alerts:0,medium_alerts:0,low_alerts:0,unclassified_alerts:0,pending_scores:0,
+  risk_score:0,severity:"none",priority_devices:[]};
 
 test("detection requests scope alert filters and bound explicit evaluation", async t => {
   const calls = [];
@@ -11,14 +13,24 @@ test("detection requests scope alert filters and bound explicit evaluation", asy
     calls.push({url,options});
     return Response.json({items:[]});
   });
-  await detectionView({source:"simulation",category:"Malware indicator",offset:10});
+  await detectionView({source:"simulation",category:"Malware indicator",offset:10,severity:"medium",sort:"risk_desc"});
   assert.ok(calls.every(c => !c.options.method));
   const params = new URL(calls.find(c => c.url.includes("/alerts?")).url).searchParams;
   assert.equal(params.get("category"),"Malware indicator");
   assert.equal(params.get("source"),"simulation");
+  assert.equal(params.get("severity"),"medium");
+  assert.equal(params.get("sort"),"risk_desc");
   await evaluatePending();
   assert.equal(calls.at(-1).options.method,"POST");
   assert.deepEqual(JSON.parse(calls.at(-1).options.body),{limit:25});
+});
+
+test("missing evidence stays unclassified and invalid scores fail closed",async t => {
+  const unknown = {...empty,active_alerts:1,unclassified_alerts:1,risk_score:null,severity:"unclassified"};
+  const responses = [health,unknown,health,{...empty,risk_score:101}];
+  t.mock.method(globalThis,"fetch",async () => Response.json(responses.shift()));
+  assert.deepEqual((await securityOverview("simulation")).summary,unknown);
+  await assert.rejects(securityOverview("simulation"),/Invalid risk/);
 });
 
 test("simulation posts only explicit settings and encodes history filters", async t => {

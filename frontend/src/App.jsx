@@ -430,14 +430,15 @@ function App() {
     const next = new URL(href, window.location.href);
     if (next.href === window.location.href) return;
     window.history[replace ? "replaceState" : "pushState"](null, "", next);
-    if (next.searchParams.get("mode") !== mode) window.scrollTo(0, 0);
+    if (next.searchParams.get("mode") !== mode || (mode === "security" &&
+        next.searchParams.get("tab") !== url.searchParams.get("tab"))) window.scrollTo(0, 0);
     setUrl(next);
   }
 
  
 return (
   <>
-  <DashboardShell mode={mode} navigate={navigate}>
+  <DashboardShell mode={mode} navigate={navigate} url={url}>
 
     {mode === "real" && (
       <MonitoringDashboard />

@@ -44,7 +44,7 @@ def test_preservation_and_restore(tmp_path):
     with closing(database.get_connection()) as db:
         models.verify(db)
         assert db.execute("SELECT COUNT(*) FROM monitoring_samples").fetchone()[0] == 1
-        assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'security_%'").fetchall()) == 9
+        assert len(db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'security_%'").fetchall()) == 10
 
 
 def test_backup_failure_aborts(monkeypatch):
@@ -60,12 +60,13 @@ def test_backup_failure_aborts(monkeypatch):
 def test_empty_read_only(client):
     paths = client.get("/openapi.json").json()["paths"]
     security = {key for key in paths if key.startswith(BASE)}
-    assert len(security) == 13
-    assert {k for k in security if set(paths[k]) != {"get"}} == {BASE + "/simulation/events", BASE + "/detection/evaluate"}
+    assert len(security) == 15
+    assert {k for k in security if set(paths[k]) != {"get"}} == {BASE + "/simulation/events", BASE + "/detection/evaluate", BASE + "/risk/evaluate"}
     assert set(paths[BASE + "/simulation/events"]) == {"post"}
     assert client.get(BASE + "/health").json() == dict(database="available", integration="available",
                                                        event_service="validation_only", detection_enabled=True)
-    assert not any(client.get(BASE + "/summary").json().values())
+    summary = client.get(BASE + "/summary").json()
+    assert summary.pop("severity") == "none" and not any(summary.values())
     for endpoint in ("events", "rules", "alerts", "incidents"):
         url = BASE + "/" + endpoint
         if endpoint == "rules":
@@ -117,10 +118,12 @@ def test_records_and_relationships(client):
     assert event["timestamp"] == "2026-12-20T00:00:00Z"
     assert event["description"] == "Test record" and "evidence" not in event
     assert client.get(BASE + "/events?limit=1&offset=1").json()["total"] == 2
-    assert client.get(BASE + "/summary?source=simulation").json() == dict(
-        events=1, active_alerts=1, critical_alerts=1, open_incidents=1)
+    totals = client.get(BASE + "/summary?source=simulation").json()
+    assert totals["events"] == totals["active_alerts"] == totals["open_incidents"] == 1
+    assert totals["unclassified_alerts"] == 1 and totals["critical_alerts"] == 0
+    assert totals["risk_score"] is None
     assert client.get(BASE + "/devices/pc-01/status").json()["active_alerts"] == 0
-    assert client.get(BASE + f"/devices/{PC}/status").json()["critical_alerts"] == 1
+    assert client.get(BASE + f"/devices/{PC}/status").json()["unclassified_alerts"] == 1
 
 
 def test_error_handling(client):

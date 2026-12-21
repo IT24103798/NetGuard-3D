@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 
-export function useRead(load, key) {
+export function useRead(load, key, revision=0) {
   const [state,setState] = useState({});
   useEffect(() => {
     const controller = new AbortController();
@@ -11,6 +11,6 @@ export function useRead(load, key) {
       if (!controller.signal.aborted) setState({key,error:error.message});
     });
     return () => controller.abort();
-  },[load,key]);
+  },[load,key,revision]);
   return state.key === key ? state : {};
 }

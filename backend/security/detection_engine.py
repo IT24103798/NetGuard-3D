@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import alert_service, repository, rules, schemas, simulation
+from . import alert_service, repository, rules, schemas, simulation, risk_engine
 
 
 class EvaluationRequest(BaseModel):
@@ -76,7 +76,7 @@ def classify(row, evidence, devices, enabled):
 
 
 def evaluate(db, rows):
-    devices = {d.device_id for d in simulation.targets()}
+    devices = {d.device_id: d for d in simulation.targets()}
     enabled = rules.enabled(db)
     results = []
     for row in rows:
@@ -96,6 +96,9 @@ def evaluate(db, rows):
                     row["category"], result.explanation,
                     evidence[0]["id"] if len(evidence) == 1 else None, result.alert_id))
         results.append(result)
+    matches = [result.alert_id for result in results if result.alert_id]
+    if matches:
+        risk_engine.evaluate(db, devices, len(matches), matches)
     return results
 
 

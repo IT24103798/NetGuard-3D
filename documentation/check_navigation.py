@@ -14,13 +14,14 @@ with sync_playwright() as playwright:
     def visit(label, selector):
         if page.get_by_role("button", name="Menu").is_visible():
             page.get_by_role("button", name="Menu").click()
-        page.locator("#ng-nav").get_by_role("link", name=label).click()
+        page.locator("#ng-nav").get_by_role("link", name=label, exact=True).click()
         page.locator(selector).first.wait_for()
         page.wait_for_timeout(350)
         width = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         print(label, "overflow", width, flush=True)
         assert width <= 1, label
-        assert label in page.locator("#ng-nav [aria-current]").text_content()
+        current = "SOC Overview" if label == "Cybersecurity Center" else label
+        assert current in page.locator("#ng-nav [aria-current]").text_content()
 
     page.goto(BASE)
     page.locator(".ng-card").first.wait_for()

@@ -1,3 +1,4 @@
+import {SecurityBadge} from "./SecurityOverlay";
 import SceneLabel from "../components/SceneLabel";
 
 
@@ -252,6 +253,7 @@ case "Laptop":
 export default function LabDeviceModel({
   device,
   selected,
+  security,
   onSelect
 }) {
 
@@ -439,6 +441,7 @@ const shortName = device.name
 <strong>
   {selected ? device.name : shortName}
 </strong>
+<SecurityBadge state={security}/>
 
 
 {/* Show network status for selected or affected devices */}

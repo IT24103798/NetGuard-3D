@@ -1,3 +1,4 @@
+import {SecurityBadge} from "./SecurityOverlay";
 import SceneLabel from "../components/SceneLabel";
 
 import { Blocks } from "./SceneTools";
@@ -61,7 +62,7 @@ for (const [zone, { center: [x,,z], color }] of Object.entries(zones)) {
   }
 }
 
-export default function Campus({ zone, onZone }) {
+export default function Campus({ zone, onZone, markers }) {
   return <>
     <hemisphereLight args={["#e1f6ff", "#7894bd", 1.65]} />
     <directionalLight castShadow position={[14,28,12]} intensity={2.1}
@@ -77,7 +78,7 @@ export default function Campus({ zone, onZone }) {
         </mesh>}
         {(!zones[zone] || zone === key) && <SceneLabel center position={[0,key === "Computing" ? 9 : 7,0]} zIndexRange={[8,1]}>
           <button className="twin-building" style={{"--zone":info.color}} onClick={() => onZone(key)}>
-            {info.name}
+            <span>{info.name}</span><SecurityBadge state={markers?.zones.get(key)}/>
           </button>
         </SceneLabel>}
       </group>
